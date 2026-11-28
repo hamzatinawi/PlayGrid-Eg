@@ -14,6 +14,7 @@ import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import TrustBadges from './TrustBadges';
+import Product3DViewer from './Product3DViewer';
 import { addToCart, useStorefrontState } from './storefrontState';
 
 /**
@@ -32,6 +33,7 @@ export default function ProductDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [inWishlist, setInWishlist] = useState(false);
+  const [viewMode, setViewMode] = useState('3d');
 
   const [rating, setRating] = useState(5);
   const [reviewTitle, setReviewTitle] = useState('');
@@ -152,29 +154,57 @@ export default function ProductDetailPage() {
       <div className="grid lg:grid-cols-12 gap-8 items-start">
         {/* Left: Visual / 3D Viewer Slot */}
         <div className="lg:col-span-6 space-y-4">
-          {/* === 3D VIEWER SLOT === */}
-          <div className="rounded-2xl bg-[#111827] border border-slate-800 overflow-hidden aspect-[4/3] flex items-center justify-center relative">
-            {product.image_url ? (
-              <img src={product.image_url} alt={product.title} className="w-full h-full object-cover" />
-            ) : (
-              <div className="flex flex-col items-center gap-3 text-slate-500">
-                <Gamepad2 className="w-16 h-16 text-cyan-500/60" />
-                <span className="text-xs font-mono uppercase">{product.platform} · {product.category}</span>
-              </div>
-            )}
-            <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-black/80 border border-slate-700 text-xs font-mono text-cyan-300">
-              {product.platform}
-            </span>
-            <span
-              className={`absolute top-3 right-3 px-2.5 py-1 rounded-lg text-xs font-mono font-bold border ${
-                isPreOwned
-                  ? 'bg-emerald-950/90 text-emerald-300 border-emerald-500/50'
-                  : 'bg-slate-900/90 text-slate-200 border-slate-700'
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setViewMode('3d')}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+                viewMode === '3d'
+                  ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/50'
+                  : 'bg-[#111827] text-slate-300 border-slate-800 hover:border-slate-700'
               }`}
             >
-              {isPreOwned ? `VERIFIED PRE-OWNED (${product.condition_grade})` : 'NEW FACTORY SEALED'}
-            </span>
+              360° Interactive 3D Viewer
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('photo')}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+                viewMode === 'photo'
+                  ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/50'
+                  : 'bg-[#111827] text-slate-300 border-slate-800 hover:border-slate-700'
+              }`}
+            >
+              Product Photo
+            </button>
           </div>
+
+          {viewMode === '3d' ? (
+            <Product3DViewer productId={product.id} />
+          ) : (
+            <div className="rounded-2xl bg-[#111827] border border-slate-800 overflow-hidden aspect-[4/3] flex items-center justify-center relative">
+              {product.image_url ? (
+                <img src={product.image_url} alt={product.title} className="w-full h-full object-cover" />
+              ) : (
+                <div className="flex flex-col items-center gap-3 text-slate-500">
+                  <Gamepad2 className="w-16 h-16 text-cyan-500/60" />
+                  <span className="text-xs font-mono uppercase">{product.platform} · {product.category}</span>
+                </div>
+              )}
+              <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-black/80 border border-slate-700 text-xs font-mono text-cyan-300">
+                {product.platform}
+              </span>
+              <span
+                className={`absolute top-3 right-3 px-2.5 py-1 rounded-lg text-xs font-mono font-bold border ${
+                  isPreOwned
+                    ? 'bg-emerald-950/90 text-emerald-300 border-emerald-500/50'
+                    : 'bg-slate-900/90 text-slate-200 border-slate-700'
+                }`}
+              >
+                {isPreOwned ? `VERIFIED PRE-OWNED (${product.condition_grade})` : 'NEW FACTORY SEALED'}
+              </span>
+            </div>
+          )}
 
           <div className="grid grid-cols-3 gap-3 text-xs">
             <div className="p-3 rounded-xl bg-[#111827] border border-slate-800">
