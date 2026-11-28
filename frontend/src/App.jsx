@@ -15,6 +15,7 @@ import VerifyCertPage from './modules/gamepad/VerifyCertPage';
 import AdminSecurityPage from './modules/security/AdminSecurityPage';
 import StorefrontPage from './modules/storefront/StorefrontPage';
 import ProductDetailPage from './modules/storefront/ProductDetailPage';
+import SquadBundlesPage from './modules/storefront/SquadBundlesPage';
 import CheckoutPlaceholderPage from './modules/checkout/CheckoutPlaceholderPage';
 import AdminBIPlaceholderPage from './modules/admin_bi/AdminBIPlaceholderPage';
 
@@ -51,9 +52,11 @@ export default function App() {
                   }
                 />
 
-                                {/* === TEAMMATE ROUTES (Roles 2, 3 & 4: Storefront, Checkout & Admin BI) === */}
+                {/* === TEAMMATE ROUTES (Roles 2, 3 & 4: Storefront, Checkout & Admin BI) === */}
                 <Route path="/store" element={<StorefrontPage />} />
                 <Route path="/store/:productId" element={<ProductDetailPage />} />
+                <Route path="/squad-bundles" element={<SquadBundlesPage />} />
+                <Route path="/squad-bundles/:shareCode" element={<SquadBundlesPage />} />
                 <Route path="/checkout" element={<CheckoutPlaceholderPage />} />
                 <Route path="/admin/bi" element={<AdminBIPlaceholderPage />} />
 
