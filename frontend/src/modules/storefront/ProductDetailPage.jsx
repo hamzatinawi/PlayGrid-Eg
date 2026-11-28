@@ -15,6 +15,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import TrustBadges from './TrustBadges';
 import Product3DViewer from './Product3DViewer';
+import TradeInCalculator from './TradeInCalculator';
 import { addToCart, useStorefrontState } from './storefrontState';
 
 /**
@@ -303,7 +304,7 @@ export default function ProductDetailPage() {
             <TrustBadges product={product} liveFetch />
           </div>
 
-          {/* === TRADE-IN CALCULATOR SLOT === */}
+          <TradeInCalculator targetProduct={product} />
         </div>
       </div>
 

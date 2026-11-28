@@ -7,6 +7,7 @@ from app.models.user import User
 from app.models.vault import ConsoleVaultDevice
 from app.services.gamepad_service import issue_gamepad_certificate
 from app.services.hash_chain import append_vault_event
+from app.services.squad_service import seed_sample_squad_bundles
 
 ARABIC_KEYWORD_BY_SLUG_FRAGMENT = [
     ("fc-25", "فيفا 25 كورة كرة قدم بلايستيشن 5 تعاوني"),
@@ -274,3 +275,6 @@ def seed_role2_storefront(db: Session) -> None:
                     )
                 )
             db.commit()
+
+    # 4. Seed sample Squad Split-Cost Bundle idempotently
+    seed_sample_squad_bundles(db)
