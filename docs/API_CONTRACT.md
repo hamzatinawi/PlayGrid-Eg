@@ -190,11 +190,16 @@
 
 ## 6. Planned Teammate Modules (Contracted Extension Points)
 
-### Role 2 — Storefront & Discovery
-- `GET /api/products` (upgrade with instant search, price range, platform, PEGI rating, genre filters, pagination, and search-gap logging)
-- `GET /api/products/compare?left_id=1&right_id=2` (2-product side-by-side spec comparison)
+### Role 2 — Storefront & Discovery [Implemented on `feat/muhammed-role2-complete`]
+- `GET /api/products` (bilingual Arabic/English multi-keyword search, `condition`, `min_price`/`max_price`, `platform`, `pegi`, `genre`, `in_stock`, `sort`, pagination, `X-Total-Count` header, live Serial Vault / Gamepad Lab trust badges, and `search_gaps` logging)
+- `GET /api/products/facets` (distinct categories, platforms, PEGI ratings, conditions, genres, and EGP bounds)
+- `GET /api/products/compare?left_id=1&right_id=2` (2-product side-by-side spec & provenance comparison)
+- `GET /api/products/{product_id}` (enriched product details)
+- `GET /api/products/{product_id}/3d-showcase` (Three.js procedural preset, camera presets, and 4 live-backed 3D hotspots)
 - `POST /api/wishlist/{product_id}` / `GET /api/wishlist` / `DELETE /api/wishlist/{product_id}`
 - `POST /api/products/{product_id}/reviews` / `GET /api/products/{product_id}/reviews` (verified reviews)
+- `GET /api/squad-bundles`, `POST /api/squad-bundles/preview`, `POST /api/squad-bundles`, `GET /api/squad-bundles/{share_code}`, `POST /api/squad-bundles/{share_code}/slots/{slot_number}/claim`
+- `GET /api/trade-in/catalog`, `POST /api/trade-in/estimate`, `GET /api/trade-in/quotes/{quote_code}`
 
 ### Role 3 — Checkout & Orders
 - `GET /api/cart`, `POST /api/cart/items`, `PATCH /api/cart/items/{id}`, `DELETE /api/cart/items/{id}`
