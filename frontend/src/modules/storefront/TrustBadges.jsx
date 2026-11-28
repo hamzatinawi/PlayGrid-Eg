@@ -51,8 +51,10 @@ export default function TrustBadges({ product, liveFetch = false, compact = fals
     };
   }, [liveFetch, serial, certCode]);
 
-  const vaultData = liveVault || product?.vault_badge;
-  const certData = liveCert || product?.gamepad_badge;
+  const rawVault = liveVault || product?.vault_badge;
+  const vaultData = rawVault && rawVault.found !== false && rawVault.status ? rawVault : null;
+  const rawCert = liveCert || product?.gamepad_badge;
+  const certData = rawCert && rawCert.cert_code ? rawCert : null;
 
   if (!vaultData && !certData) {
     if (compact) return null;
@@ -69,7 +71,8 @@ export default function TrustBadges({ product, liveFetch = false, compact = fals
   const maxDrift = certData
     ? Math.max(Number(certData.left_drift_pct || 0), Number(certData.right_drift_pct || 0))
     : null;
-  const driftText = maxDrift === 0 ? '0% Drift' : `${maxDrift.toFixed(1)}% Drift`;
+  const driftText =
+    maxDrift === null ? '' : maxDrift === 0 ? '0% Drift' : `${maxDrift.toFixed(1)}% Drift`;
   const isVaultClean = vaultData?.status === 'CLEAN' && vaultData?.chain_verified !== false;
 
   if (compact) {
