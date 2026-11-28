@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
+  ArrowRightLeft,
   Cpu,
   Gamepad2,
   Lock,
@@ -56,6 +57,10 @@ export default function Navbar() {
           <NavLink to="/store" className={linkClass}>
             <Store className="w-3.5 h-3.5" />
             Storefront
+          </NavLink>
+          <NavLink to="/trade-in" className={linkClass}>
+            <ArrowRightLeft className="w-3.5 h-3.5" />
+            Trade-In
           </NavLink>
           <NavLink to="/vault/check" className={linkClass}>
             <ShieldCheck className="w-3.5 h-3.5" />
@@ -136,6 +141,7 @@ export default function Navbar() {
         <div className="lg:hidden border-t border-slate-800 bg-[#0d1424] px-4 py-4 space-y-2">
           <div className="grid grid-cols-2 gap-2">
             <NavLink to="/store" onClick={() => setOpen(false)} className={linkClass}>Storefront</NavLink>
+            <NavLink to="/trade-in" onClick={() => setOpen(false)} className={linkClass}>Trade-In</NavLink>
             <NavLink to="/vault/check" onClick={() => setOpen(false)} className={linkClass}>Serial Checker</NavLink>
             <NavLink to="/vault/my-devices" onClick={() => setOpen(false)} className={linkClass}>My Vault</NavLink>
             <NavLink to="/gamepad-lab" onClick={() => setOpen(false)} className={linkClass}>Gamepad Lab</NavLink>
