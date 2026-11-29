@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.database import get_db, init_db
 from app.models.vault import VaultEvent
-from app.routers import audit, auth, products
+from app.routers import audit, auth, products, vault
 
 
 @asynccontextmanager
@@ -51,6 +51,7 @@ def health_check(db: Session = Depends(get_db)):
 # === MEMBER 4 ROUTERS (Core Security, Vault & Hardware Lab) ===
 app.include_router(auth.router, prefix="/api")
 app.include_router(audit.router, prefix="/api")
+app.include_router(vault.router, prefix="/api")
 
 # === TEAMMATE ROUTERS (Plug in new domain routers below) ===
 app.include_router(products.router, prefix="/api")
