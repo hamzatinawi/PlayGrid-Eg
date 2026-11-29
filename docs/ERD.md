@@ -1,0 +1,268 @@
+# PlayGrid EG (v2) — Unified Entity Relationship Diagram (ERD)
+
+> **Scope:** Full 24-feature Senior Graduation Project Data Model  
+> **Database Engine:** SQLAlchemy 2.x (SQLite for local/dev, PostgreSQL-compatible schema)  
+> **Ownership:** Modularized across `backend/app/models/` so teammates work in isolated domain files without merge conflicts.
+
+---
+
+## 1. Visual Entity Relationship Diagram
+
+```mermaid
+erDiagram
+    USERS ||--o{ AUDIT_LOGS : "triggers"
+    USERS ||--o{ CONSOLE_VAULT_DEVICES : "owns"
+    USERS ||--o{ VAULT_EVENTS : "acts_on"
+    USERS ||--o{ OWNERSHIP_TRANSFER_OTPS : "initiates_or_receives"
+    USERS ||--o{ GAMEPAD_CERTIFICATES : "issues"
+    USERS ||--o{ WISHLISTS : "saves"
+    USERS ||--o{ REVIEWS : "writes"
+    USERS ||--o{ ORDERS : "places"
+    USERS ||--o{ SWAP_LISTINGS : "lists"
+    USERS ||--o{ SQUAD_CHECKOUTS : "hosts"
+    USERS ||--o{ SQUAD_CONTRIBUTIONS : "contributes"
+
+    CONSOLE_VAULT_DEVICES ||--o{ VAULT_EVENTS : "records_hash_chain"
+    CONSOLE_VAULT_DEVICES ||--o{ OWNERSHIP_TRANSFER_OTPS : "authorizes_transfer"
+    CONSOLE_VAULT_DEVICES ||--o{ GAMEPAD_CERTIFICATES : "links_hardware"
+
+    PRODUCTS ||--o{ WISHLISTS : "wishlisted_in"
+    PRODUCTS ||--o{ REVIEWS : "reviewed_in"
+    PRODUCTS ||--o{ ORDER_ITEMS : "ordered_in"
+
+    ORDERS ||--o{ ORDER_ITEMS : "contains"
+    COUPONS ||--o{ ORDERS : "discounts"
+
+    SWAP_CYCLES ||--o{ SWAP_LISTINGS : "groups"
+    SQUAD_CHECKOUTS ||--o{ SQUAD_CONTRIBUTIONS : "funded_by"
+
+    USERS {
+        int id PK
+        string full_name
+        string email UK
+        string password_hash
+        string role "super_admin | inventory_manager | customer"
+        string phone
+        string city
+        text shipping_address
+        bool is_active
+        datetime created_at
+    }
+
+    AUDIT_LOGS {
+        int id PK
+        int actor_id FK
+        string actor_email
+        string actor_role
+        string action
+        string entity_type
+        string entity_id
+        text details_json
+        string ip_address
+        datetime created_at
+    }
+
+    CONSOLE_VAULT_DEVICES {
+        int id PK
+        string serial_number UK
+        int owner_id FK
+        string device_type "PS5 | PS4 | Xbox Series X | DualSense | Nintendo Switch"
+        string model_name
+        string status "CLEAN | FLAGGED_STOLEN"
+        string purchase_date
+        string warranty_expiry
+        text incident_notes
+        string police_report_ref
+        datetime created_at
+        datetime updated_at
+    }
+
+    VAULT_EVENTS {
+        int id PK
+        int device_id FK
+        int actor_id FK
+        string event_type "REGISTERED | MAINTENANCE_LOG | REPORTED_STOLEN | RECOVERED | OWNERSHIP_TRANSFERRED | GAMEPAD_LINKED"
+        text payload_json
+        string event_timestamp_iso
+        string prev_hash
+        string current_hash
+        text tamper_backup_payload
+        datetime created_at
+    }
+
+    OWNERSHIP_TRANSFER_OTPS {
+        int id PK
+        int device_id FK
+        int seller_id FK
+        int buyer_id FK
+        string otp_hash
+        datetime expires_at
+        bool is_used
+        int attempts
+        datetime created_at
+    }
+
+    GAMEPAD_CERTIFICATES {
+        int id PK
+        string cert_code UK
+        int issuer_id FK
+        string linked_serial_number FK
+        string controller_name
+        string connection_type
+        float left_drift_pct
+        float right_drift_pct
+        float l2_max_pressure
+        float r2_max_pressure
+        int buttons_tested_count
+        int total_buttons_count
+        float polling_rate_hz
+        string health_grade "A | B | C | FAIL"
+        int health_score
+        bool is_simulated
+        text telemetry_json
+        string verification_hash
+        datetime issued_at
+    }
+
+    PRODUCTS {
+        int id PK
+        string title
+        string slug UK
+        string category
+        string platform
+        string genres_tags
+        text description
+        float price_egp
+        int stock_qty
+        string pegi_rating
+        string image_url
+        bool is_featured
+        datetime created_at
+    }
+
+    WISHLISTS {
+        int id PK
+        int user_id FK
+        int product_id FK
+        datetime created_at
+    }
+
+    REVIEWS {
+        int id PK
+        int user_id FK
+        int product_id FK
+        int rating
+        string title
+        text comment
+        bool verified_purchase
+        datetime created_at
+    }
+
+    COUPONS {
+        int id PK
+        string code UK
+        string discount_type "PERCENT | FIXED_EGP"
+        float discount_value
+        float min_order_egp
+        int max_uses
+        int used_count
+        bool is_active
+        datetime expires_at
+    }
+
+    ORDERS {
+        int id PK
+        string order_number UK
+        int user_id FK
+        int coupon_id FK
+        float subtotal_egp
+        float discount_egp
+        float total_egp
+        string payment_method
+        string status
+        text shipping_snapshot_json
+        datetime created_at
+    }
+
+    ORDER_ITEMS {
+        int id PK
+        int order_id FK
+        int product_id FK
+        int quantity
+        float unit_price_egp
+    }
+
+    SEARCH_GAPS {
+        int id PK
+        string query_text UK
+        int search_count
+        datetime last_searched_at
+    }
+
+    SWAP_LISTINGS {
+        int id PK
+        int owner_id FK
+        string offered_title
+        string offered_platform
+        string condition_grade
+        string desired_title
+        string city
+        string status "OPEN | CYCLE_PROPOSED | LOCKED | COMPLETED | CANCELLED"
+        int cycle_id FK
+        datetime created_at
+    }
+
+    SWAP_CYCLES {
+        int id PK
+        string cycle_code UK
+        int cycle_length
+        text participant_map_json
+        string status "CYCLE_PROPOSED | PARTIALLY_ACCEPTED | LOCKED_FOR_COURIER | COMPLETED | ROLLED_BACK"
+        datetime created_at
+    }
+
+    SQUAD_CHECKOUTS {
+        int id PK
+        string share_code UK
+        int host_user_id FK
+        float target_total_egp
+        string status "OPEN | FUNDED | EXPIRED | CONVERTED"
+        datetime expires_at
+    }
+
+    SQUAD_CONTRIBUTIONS {
+        int id PK
+        int squad_checkout_id FK
+        int contributor_id FK
+        float amount_egp
+        string payment_status
+        datetime created_at
+    }
+```
+
+---
+
+## 2. Domain File Ownership (`backend/app/models/`)
+
+| Model File | Tables Included | Primary Owner |
+|---|---|---|
+| `user.py` | `users`, `audit_logs` | **Member 4** (Implemented) |
+| `vault.py` | `console_vault_devices`, `vault_events`, `ownership_transfer_otps` | **Member 4** (Implemented) |
+| `gamepad.py` | `gamepad_certificates` | **Member 4** (Implemented) |
+| `commerce.py` | `products`, `wishlists`, `reviews`, `coupons`, `orders`, `order_items`, `search_gaps` | **Members 1, 2, 3** (Tables pre-created; `products` seeded) |
+| `advanced.py` | `swap_listings`, `swap_cycles`, `squad_checkouts`, `squad_contributions` | **Sprint 2+ (Graph Swap & Squad Pay)** |
+
+---
+
+## 3. Cryptographic & Integrity Guarantees
+
+1. **`vault_events` Global Sequential Hash Chain:**
+   - Ordered strictly by `vault_events.id ASC`.
+   - `id = 1` anchors `prev_hash = "GENESIS"`.
+   - Every subsequent block `k` enforces `block[k].prev_hash == block[k-1].current_hash`.
+   - `current_hash = SHA256(f"{prev_hash}|{device_id}|{event_type}|{canonical_payload_json}|{event_timestamp_iso}")`.
+   - Any direct database alteration (`UPDATE`/`DELETE`) on `payload_json`, `event_type`, `device_id`, `event_timestamp_iso`, or `prev_hash` breaks both the local hash check and downstream linkage.
+2. **`ownership_transfer_otps`:**
+   - Plaintext 6-digit OTPs are never persisted in the database; only `SHA256(otp)` is stored alongside `expires_at`, `is_used`, and `attempts` (brute-force lockout at 5 invalid attempts).
+3. **`gamepad_certificates`:**
+   - `verification_hash = SHA256(f"{cert_code}|{controller_name}|{health_grade}|{health_score}|{left_drift_pct}|{right_drift_pct}|{issued_at_iso}")`.
