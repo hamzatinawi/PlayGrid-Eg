@@ -1,0 +1,56 @@
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.database import get_db, init_db
+from app.models.vault import VaultEvent
+from app.routers import audit, auth, products
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Initialize SQLAlchemy tables cleanly on startup."""
+    init_db()
+    yield
+
+
+app = FastAPI(
+    title=settings.APP_NAME,
+    version=settings.APP_VERSION,
+    description="Enterprise Gaming E-Commerce, Cryptographic Serial Vault & Live Hardware Diagnostics Ecosystem.",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/api/health", tags=["System"])
+def health_check(db: Session = Depends(get_db)):
+    """Verify database connectivity and report cryptographic vault block count."""
+    db.execute(text("SELECT 1"))
+    vault_blocks = db.query(VaultEvent).count()
+    return {
+        "status": "healthy",
+        "service": settings.APP_NAME,
+        "version": settings.APP_VERSION,
+        "database": "connected",
+        "vault_ledger_blocks": vault_blocks,
+    }
+
+
+# === MEMBER 4 ROUTERS (Core Security, Vault & Hardware Lab) ===
+app.include_router(auth.router, prefix="/api")
+app.include_router(audit.router, prefix="/api")
+
+# === TEAMMATE ROUTERS (Plug in new domain routers below) ===
+app.include_router(products.router, prefix="/api")
