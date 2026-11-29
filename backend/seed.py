@@ -6,6 +6,8 @@ from app.core.security import hash_password
 from app.database import SessionLocal, init_db
 from app.models.commerce import Coupon, Product
 from app.models.user import AuditLog, User
+from app.models.vault import ConsoleVaultDevice
+from app.services.hash_chain import append_vault_event
 
 
 def slugify(text: str) -> str:
@@ -106,12 +108,129 @@ def seed_initial_audit_logs(db: Session, users: dict[str, User]) -> None:
         log_audit_event(db, actor_id=ahmed.id, actor_email=ahmed.email, actor_role=ahmed.role, action="USER_LOGIN_SUCCESS", entity_type="auth", entity_id=str(ahmed.id), details={"city": "Cairo"}, ip_address="41.33.112.90")
 
 
+def seed_vault_devices(db: Session, users: dict[str, User]) -> None:
+    if db.query(ConsoleVaultDevice).count() > 0:
+        return
+
+    ahmed = users["ahmed@playgrid.eg"]
+    omar = users["omar@playgrid.eg"]
+    youssef = users["youssef@playgrid.eg"]
+
+    # 1. Clean PS5 Slim owned by Ahmed (ready for live OTP transfer demo to Omar)
+    ps5_slim = ConsoleVaultDevice(
+        serial_number="PS5-EG-2025-88412",
+        owner_id=ahmed.id,
+        device_type="PS5",
+        model_name="PlayStation 5 Slim Disc Edition 1TB",
+        status="CLEAN",
+        purchase_date="2025-01-18",
+        warranty_expiry="2027-01-18",
+    )
+    db.add(ps5_slim)
+    db.commit()
+    db.refresh(ps5_slim)
+    append_vault_event(
+        db,
+        device_id=ps5_slim.id,
+        actor_id=ahmed.id,
+        event_type="REGISTERED",
+        payload_dict={"serial_number": ps5_slim.serial_number, "model": ps5_slim.model_name, "status": "CLEAN"},
+    )
+    append_vault_event(
+        db,
+        device_id=ps5_slim.id,
+        actor_id=ahmed.id,
+        event_type="MAINTENANCE_LOG",
+        payload_dict={"service_type": "Authorized Thermal Inspection", "technician_notes": "Liquid metal & fan nominal", "cost_egp": 450},
+    )
+
+    # 2. FLAGGED STOLEN PS5 Digital (shock-factor public serial check demo)
+    ps5_stolen = ConsoleVaultDevice(
+        serial_number="PS5-EG-2024-99104",
+        owner_id=youssef.id,
+        device_type="PS5",
+        model_name="PlayStation 5 Digital Edition",
+        status="FLAGGED_STOLEN",
+        purchase_date="2024-06-10",
+        warranty_expiry="2026-06-10",
+        incident_notes="Stolen from Smouha apartment break-in. Do not purchase — contact Cairo/Alexandria Cybercrime Unit.",
+        police_report_ref="EG-ALEX-2025-4410",
+    )
+    db.add(ps5_stolen)
+    db.commit()
+    db.refresh(ps5_stolen)
+    append_vault_event(
+        db,
+        device_id=ps5_stolen.id,
+        actor_id=youssef.id,
+        event_type="REGISTERED",
+        payload_dict={"serial_number": ps5_stolen.serial_number, "model": ps5_stolen.model_name, "status": "CLEAN"},
+    )
+    append_vault_event(
+        db,
+        device_id=ps5_stolen.id,
+        actor_id=youssef.id,
+        event_type="REPORTED_STOLEN",
+        payload_dict={"status": "FLAGGED_STOLEN", "police_report_ref": ps5_stolen.police_report_ref, "incident_notes": ps5_stolen.incident_notes},
+    )
+
+    # 3. Transferred PS4 Pro showing full chain of custody
+    ps4_pro = ConsoleVaultDevice(
+        serial_number="PS4-EG-2023-44219",
+        owner_id=omar.id,
+        device_type="PS4",
+        model_name="PlayStation 4 Pro 1TB Jet Black",
+        status="CLEAN",
+        purchase_date="2023-03-12",
+        warranty_expiry="2025-03-12",
+    )
+    db.add(ps4_pro)
+    db.commit()
+    db.refresh(ps4_pro)
+    append_vault_event(
+        db,
+        device_id=ps4_pro.id,
+        actor_id=youssef.id,
+        event_type="REGISTERED",
+        payload_dict={"serial_number": ps4_pro.serial_number, "original_owner_id": youssef.id, "status": "CLEAN"},
+    )
+    append_vault_event(
+        db,
+        device_id=ps4_pro.id,
+        actor_id=youssef.id,
+        event_type="OWNERSHIP_TRANSFERRED",
+        payload_dict={"from_owner_id": youssef.id, "to_owner_id": omar.id, "verification": "OTP-6-DIGIT"},
+    )
+
+    # 4. DualSense Edge Controller owned by Ahmed (for Gamepad Lab linking)
+    dualsense_edge = ConsoleVaultDevice(
+        serial_number="DS5-EG-2025-77301",
+        owner_id=ahmed.id,
+        device_type="DualSense",
+        model_name="DualSense Edge Wireless Pro Controller",
+        status="CLEAN",
+        purchase_date="2025-02-05",
+        warranty_expiry="2026-08-05",
+    )
+    db.add(dualsense_edge)
+    db.commit()
+    db.refresh(dualsense_edge)
+    append_vault_event(
+        db,
+        device_id=dualsense_edge.id,
+        actor_id=ahmed.id,
+        event_type="REGISTERED",
+        payload_dict={"serial_number": dualsense_edge.serial_number, "model": dualsense_edge.model_name, "status": "CLEAN"},
+    )
+
+
 def run_seed():
     init_db()
     db = SessionLocal()
     try:
         users = seed_users(db)
         seed_products_and_coupons(db)
+        seed_vault_devices(db, users)
         seed_initial_audit_logs(db, users)
         print("[PlayGrid EG v2] Seed completed successfully (idempotent).")
     finally:
