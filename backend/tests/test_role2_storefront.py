@@ -189,7 +189,11 @@ def test_r2_05_3d_showcase_hotspots_and_presets(role2_client):
 
     ps5_3d = role2_client.get(f"/api/products/{ps5_slim['id']}/3d-showcase")
     assert ps5_3d.status_code == 200
-    assert ps5_3d.json()["model_preset"] == "ps5_console"
+    ps5_data = ps5_3d.json()
+    assert ps5_data["model_preset"] == "ps5_console"
+    assert ps5_data["rear_image_url"] == "/images/products/item_23_rear.jpg"
+    assert len(ps5_data["inspection_angles"]) == 2
+    assert "RENT" in ps5_data["listing_modes"]
 
 
 def test_r2_06_squad_bundle_tiered_discounts_and_slot_claiming(role2_client):
