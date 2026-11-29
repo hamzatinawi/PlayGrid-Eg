@@ -23,6 +23,14 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(true);
 
+  const getAuthErrorMessage = (err) => {
+    if (!err.response || err.response.status >= 500) {
+      return 'Cannot reach the Backend API (port 8000). Make sure uvicorn is running.';
+    }
+    const detail = err.response?.data?.detail;
+    return typeof detail === 'string' ? detail : 'Invalid email or password.';
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
@@ -31,7 +39,7 @@ export default function LoginPage() {
       showToast(`Welcome back, ${user.full_name}!`, 'success');
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      showToast(err.response?.data?.detail || 'Invalid email or password.', 'error');
+      showToast(getAuthErrorMessage(err), 'error');
     } finally {
       setSubmitting(false);
     }
@@ -46,7 +54,7 @@ export default function LoginPage() {
       showToast(`Signed in as ${user.full_name} (${user.role})`, 'success');
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      showToast(err.response?.data?.detail || 'Quick sign-in failed.', 'error');
+      showToast(getAuthErrorMessage(err), 'error');
     } finally {
       setSubmitting(false);
     }

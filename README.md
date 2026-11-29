@@ -1,5 +1,8 @@
 # PlayGrid EG (v2) — Gaming E-Commerce & Hardware Verification Ecosystem
 
+[![PlayGrid EG CI](https://github.com/hamzatinawi/PlayGrid-Eg/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hamzatinawi/PlayGrid-Eg/actions/workflows/ci.yml)
+[![Branch Strategy](https://img.shields.io/badge/branching-main%20%2B%20dev%20%2B%20feat%2F*-06b6d4)](#)
+
 **PlayGrid EG (v2)** is a modular, production-grade **Senior Computer Science Graduation Project** built with **React 18 (Vite + Tailwind CSS)**, **FastAPI**, and **SQLAlchemy (SQLite)**. Beyond gaming commerce, PlayGrid EG introduces Egypt's first **SHA-256 Anti-Theft Console Serial Vault** and **Web Gamepad API Hardware Diagnostics Lab** with QR-verifiable certificates.
 
 ---
@@ -9,9 +12,10 @@
 ```text
 Playgrid_eg/
 ├── docs/
-│   ├── ERD.md                              # Unified 16-table system ERD
-│   ├── API_CONTRACT.md                     # REST contract grouped by team member
+│   ├── ERD.md                              # Unified system ERD
+│   ├── API_CONTRACT.md                     # REST contract grouped by team role
 │   ├── GRAPH_SWAP_DESIGN.md                # Multi-Way Graph Swap algorithmic spec
+│   ├── PROJECT_BOARD_AND_ISSUES.md         # Company-grade Sprint Backlog & Known Issues
 │   └── MEMBER4_SECURITY_AND_QA_REPORT.md   # Security architecture, 18 QA tests & demo script
 ├── backend/
 │   ├── app/

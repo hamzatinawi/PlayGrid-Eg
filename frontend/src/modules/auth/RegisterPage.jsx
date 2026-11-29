@@ -27,7 +27,12 @@ export default function RegisterPage() {
       showToast(`Account created! Welcome, ${user.full_name}.`, 'success');
       navigate('/vault/my-devices');
     } catch (err) {
-      showToast(err.response?.data?.detail || 'Registration failed.', 'error');
+      if (!err.response || err.response.status >= 500) {
+        showToast('Cannot reach the Backend API (port 8000). Make sure uvicorn is running.', 'error');
+      } else {
+        const detail = err.response?.data?.detail;
+        showToast(typeof detail === 'string' ? detail : 'Registration failed.', 'error');
+      }
     } finally {
       setSubmitting(false);
     }
