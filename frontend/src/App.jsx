@@ -26,7 +26,7 @@ export default function App() {
             <Navbar />
             <main className="flex-1">
               <Routes>
-                {/* === MEMBER 4 ROUTES (Core, Auth, Serial Vault, Gamepad Lab, Security) === */}
+                {/* === ROLE 1 ROUTES (Integration, Security, Serial Vault, Gamepad Lab) === */}
                 <Route path="/" element={<HomePage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
@@ -50,7 +50,7 @@ export default function App() {
                   }
                 />
 
-                {/* === TEAMMATE ROUTES (Plug in expanded Storefront, Checkout & BI modules below) === */}
+                {/* === TEAMMATE ROUTES (Roles 2, 3 & 4: Storefront, Checkout & Admin BI) === */}
                 <Route path="/store" element={<StorefrontPage />} />
                 <Route path="/checkout" element={<CheckoutPlaceholderPage />} />
                 <Route path="/admin/bi" element={<AdminBIPlaceholderPage />} />

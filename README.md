@@ -72,7 +72,7 @@ npm run dev
 ---
 
 ## Team Module Roadmap
-- **Member 4 (Completed):** Auth, bcrypt/JWT, Granular RBAC, Enterprise Audit Trail + CSV Export, Serial Vault SHA-256 Hash-Chain Ledger, OTP Transfers, Tamper Simulator, Live Gamepad Diagnostics Lab & QR Verification, Graph Swap Spec.
-- **Member 1 (In Progress):** Expanded Storefront Filters, Spec Compare Matrix, Wishlists & Verified Reviews (`modules/storefront/`).
-- **Member 2 (Contracted):** Cart, Coupon Validation (`PLAY10`, `CAIRO250`), Checkout & Branded PDF Invoices (`modules/checkout/`).
-- **Member 3 (Contracted):** Executive BI KPIs, Revenue Charts & Search-Gap Intelligence (`modules/admin_bi/`).
+- **Role 1 — Integration, Security & Hardware (Completed):** GitHub repo, ERD & API contract, bcrypt/JWT auth, RBAC, Audit Trail + CSV export, PR integration, Serial Vault SHA-256 Hash-Chain + OTP transfers, Live Gamepad Diagnostics Lab (Web Gamepad API + QR), Graph Swap Design Spec (post-Wednesday implementation).
+- **Role 2 — Storefront & Discovery (In Progress):** Catalog layout, instant search & advanced filters (price, platform, PEGI rating, genre), 2-product side-by-side compare, Wishlist & Verified Reviews (`modules/storefront/`).
+- **Role 3 — Checkout & Orders (Contracted):** Shopping cart, multi-payment methods (COD + InstaPay & Vodafone Cash simulation), Promo Coupons (`PLAY10`, `CAIRO250`), step-by-step Order Timeline & auto PDF Invoice with QR Code (`modules/checkout/`).
+- **Role 4 — Admin BI & Analytics (Contracted):** BI sales/revenue charts, critical low-stock alerts, orders & returns management + CSV export, recommendations engine integration & missing-games Search-Gap Radar (`modules/admin_bi/`).

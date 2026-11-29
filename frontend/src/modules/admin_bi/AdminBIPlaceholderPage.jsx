@@ -3,9 +3,11 @@ import { BarChart3, TrendingUp } from 'lucide-react';
 
 export default function AdminBIPlaceholderPage() {
   const plannedEndpoints = [
-    'GET /api/admin/bi/overview (GMV EGP, conversion, low-stock alerts)',
-    'GET /api/admin/bi/revenue-series (Daily/Monthly EGP chart)',
-    'GET /api/admin/bi/search-gaps (Zero-result demand intelligence)',
+    'GET /api/admin/bi/overview & /revenue-series (Sales & Revenue BI Charts)',
+    'GET /api/admin/bi/low-stock (Critical Low-Stock Inventory Alerts)',
+    'GET / PATCH /api/admin/orders & /returns + /export.csv (Orders, Returns & CSV)',
+    'POST /api/recommendations (AI/Content-Based Game Recommendations)',
+    'GET /api/admin/bi/search-gaps (Missing Games Demand Radar)',
   ];
 
   return (
@@ -16,12 +18,12 @@ export default function AdminBIPlaceholderPage() {
             <BarChart3 className="w-6 h-6 text-amber-400" />
           </div>
           <div>
-            <span className="text-xs font-mono text-amber-300 uppercase">Teammate 3 Handoff Slot</span>
-            <h1 className="text-2xl font-extrabold text-white">Executive BI &amp; Search-Gap Radar</h1>
+            <span className="text-xs font-mono text-amber-300 uppercase">Role 4 · Admin BI &amp; Analytics Handoff</span>
+            <h1 className="text-2xl font-extrabold text-white">BI Charts, Low-Stock, Returns, Recommendations &amp; Radar</h1>
           </div>
         </div>
         <p className="text-sm text-slate-300 leading-relaxed">
-          Protected via <code className="text-cyan-300">require_roles("super_admin", "inventory_manager")</code> and backed by the pre-provisioned <code className="text-cyan-300">search_gaps</code> and <code className="text-cyan-300">orders</code> tables. Member 3 implements dashboards inside <code className="text-cyan-300">frontend/src/modules/admin_bi/</code>.
+          Protected via <code className="text-cyan-300">require_roles("super_admin", "inventory_manager")</code> and backed by <code className="text-cyan-300">orders</code>, <code className="text-cyan-300">return_requests</code>, <code className="text-cyan-300">recommendation_logs</code>, and <code className="text-cyan-300">search_gaps</code>. Role 4 implements these dashboards inside <code className="text-cyan-300">frontend/src/modules/admin_bi/</code>.
         </p>
         <div className="p-4 rounded-xl bg-[#090d16] border border-slate-800 space-y-2">
           <p className="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
