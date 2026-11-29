@@ -5,8 +5,10 @@ from app.core.audit import log_audit_event
 from app.core.security import hash_password
 from app.database import SessionLocal, init_db
 from app.models.commerce import Coupon, Product
+from app.models.gamepad import GamepadCertificate
 from app.models.user import AuditLog, User
 from app.models.vault import ConsoleVaultDevice
+from app.services.gamepad_service import issue_gamepad_certificate
 from app.services.hash_chain import append_vault_event
 
 
@@ -224,6 +226,29 @@ def seed_vault_devices(db: Session, users: dict[str, User]) -> None:
     )
 
 
+def seed_gamepad_certificates(db: Session, users: dict[str, User]) -> None:
+    if db.query(GamepadCertificate).count() > 0:
+        return
+    ahmed = users["ahmed@playgrid.eg"]
+    issue_gamepad_certificate(
+        db,
+        issuer=ahmed,
+        controller_name="DualSense Edge Wireless Pro Controller",
+        connection_type="USB-C / Web Gamepad API",
+        left_drift_pct=1.2,
+        right_drift_pct=1.6,
+        l2_max_pressure=100.0,
+        r2_max_pressure=100.0,
+        buttons_tested_count=16,
+        total_buttons_count=16,
+        polling_rate_hz=250.0,
+        is_simulated=False,
+        linked_serial_number="DS5-EG-2025-77301",
+        telemetry_dict={"drift_test_duration_s": 3.0, "rumble_tested": True, "notes": "Factory-grade stick response"},
+        forced_cert_code="PG-CERT-DEMO01",
+    )
+
+
 def run_seed():
     init_db()
     db = SessionLocal()
@@ -231,6 +256,7 @@ def run_seed():
         users = seed_users(db)
         seed_products_and_coupons(db)
         seed_vault_devices(db, users)
+        seed_gamepad_certificates(db, users)
         seed_initial_audit_logs(db, users)
         print("[PlayGrid EG v2] Seed completed successfully (idempotent).")
     finally:
