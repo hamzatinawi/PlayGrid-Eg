@@ -318,3 +318,13 @@ def test_r2_08_idempotent_seeding_preserves_member4_data(role2_client, test_db_s
 
     stolen_ps5 = role2_client.get("/api/vault/public/check/PS5-EG-2024-99104")
     assert stolen_ps5.status_code == 200 and stolen_ps5.json()["status"] == "FLAGGED_STOLEN"
+
+
+def test_r2_09_all_products_have_authentic_local_images(role2_client):
+    """R2-09: All seeded catalog & pre-owned products expose valid local product images (no empty image_url)."""
+    items = role2_client.get("/api/products").json()
+    assert len(items) == 28
+    assert all(p["image_url"].startswith("/images/products/item_") for p in items)
+    ps4_pro = next(p for p in items if p["slug"] == "ps4-pro-1tb-verified-pre-owned")
+    assert ps4_pro["image_url"] == "/images/products/item_27.jpg"
+    assert ps4_pro["image_url"] != "/images/products/item_23.jpg"

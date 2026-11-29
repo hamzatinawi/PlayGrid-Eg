@@ -8,22 +8,29 @@ from app.models.vault import ConsoleVaultDevice
 from app.schemas.viewer3d import CameraPreset3D, Hotspot3D, Product3DShowcaseResponse
 
 
-def _resolve_model_preset(product: Product) -> tuple[str, str]:
+def _resolve_model_preset(product: Product) -> tuple[str, str, str]:
     title_low = product.title.lower()
     if "dualsense" in title_low or "dualshock" in title_low or "controller" in title_low:
-        accent = "#f43f5e" if "cosmic red" in title_low else "#06b6d4"
-        return "dualsense", accent
+        if "cosmic red" in title_low:
+            return "dualsense", "cosmic_red", "#f43f5e"
+        if "edge" in title_low:
+            return "dualsense", "edge_pro", "#06b6d4"
+        if "dualshock" in title_low:
+            return "dualsense", "dualshock4", "#3b82f6"
+        if "midnight black" in title_low:
+            return "dualsense", "midnight_black", "#06b6d4"
+        return "dualsense", "standard", "#06b6d4"
     if "headset" in title_low or "pulse" in title_low:
-        return "headset", "#8b5cf6"
+        return "headset", "standard", "#8b5cf6"
     if product.category.lower() == "consoles":
         if "ps4" in product.platform.lower():
-            return "ps4_console", "#38bdf8"
-        return "ps5_console", "#06b6d4"
-    return "game_case", "#06b6d4"
+            return "ps4_console", "ps4_pro", "#3b82f6"
+        return "ps5_console", "ps5_slim", "#06b6d4"
+    return "game_case", "standard", "#06b6d4"
 
 
 def build_product_3d_showcase(db: Session, product_id: int) -> Product3DShowcaseResponse:
-    """Build procedural Three.js model preset, camera angles, and 4 hardware inspection hotspots."""
+    """Build procedural Three.js model preset, texture metadata, camera angles, and 4 hardware hotspots."""
     product = db.query(Product).filter(Product.id == product_id).first()
     if not product:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found.")
@@ -44,7 +51,7 @@ def build_product_3d_showcase(db: Session, product_id: int) -> Product3DShowcase
             .first()
         )
 
-    preset, accent = _resolve_model_preset(product)
+    preset, variant, accent = _resolve_model_preset(product)
 
     trigger_val = (
         f"L2 {cert.l2_max_pressure:.0f}% · R2 {cert.r2_max_pressure:.0f}% Peak"
@@ -69,17 +76,24 @@ def build_product_3d_showcase(db: Session, product_id: int) -> Product3DShowcase
 
     if preset in ("ps5_console", "ps4_console"):
         positions = {
-            "triggers": [0.95, 0.25, 0.55],
-            "sticks": [-0.95, 0.15, 0.65],
-            "thermal": [0.0, 1.25, -0.35],
-            "chassis": [0.75, -0.75, 0.65],
+            "triggers": [0.75, 0.35, 0.55],
+            "sticks": [-0.75, 0.2, 0.65],
+            "thermal": [0.0, 1.15, -0.35],
+            "chassis": [0.65, -0.75, 0.65],
+        }
+    elif preset == "game_case":
+        positions = {
+            "triggers": [0.58, 0.52, 0.18],
+            "sticks": [-0.52, 0.15, 0.18],
+            "thermal": [0.72, -0.1, -0.15],
+            "chassis": [0.0, -0.75, 0.18],
         }
     else:
         positions = {
-            "triggers": [-0.95, 0.72, -0.65],
-            "sticks": [-0.62, 0.22, 0.62],
-            "thermal": [0.0, -0.08, -0.55],
-            "chassis": [1.15, -0.55, 0.45],
+            "triggers": [-0.85, 0.52, -0.58],
+            "sticks": [-0.46, 0.36, 0.36],
+            "thermal": [0.0, 0.05, -0.5],
+            "chassis": [1.05, -0.42, 0.42],
         }
 
     hotspots = [
@@ -130,16 +144,20 @@ def build_product_3d_showcase(db: Session, product_id: int) -> Product3DShowcase
     ]
 
     camera_presets = [
-        CameraPreset3D(id="hero", label="Hero 3/4", theta=0.58, phi=1.12, radius=4.3),
-        CameraPreset3D(id="front", label="Front", theta=0.0, phi=1.35, radius=4.1),
-        CameraPreset3D(id="top", label="Top", theta=0.0, phi=0.45, radius=4.4),
-        CameraPreset3D(id="rear", label="Rear / Triggers", theta=3.14, phi=1.1, radius=4.1),
+        CameraPreset3D(id="hero", label="Hero 3/4", theta=0.58, phi=1.12, radius=4.2),
+        CameraPreset3D(id="front", label="Front", theta=0.0, phi=1.32, radius=3.9),
+        CameraPreset3D(id="top", label="Top", theta=0.0, phi=0.48, radius=4.3),
+        CameraPreset3D(id="rear", label="Rear / Triggers", theta=3.14, phi=1.1, radius=4.0),
     ]
 
     return Product3DShowcaseResponse(
         product_id=product.id,
         product_title=product.title,
+        platform=product.platform,
+        pegi_rating=product.pegi_rating,
+        image_url=product.image_url,
         model_preset=preset,
+        model_variant=variant,
         accent_hex=accent,
         condition=condition,
         condition_grade=condition_grade,
