@@ -8,9 +8,9 @@ from app.database import get_db
 from app.models.commerce import Product
 from app.schemas.product import ProductResponse
 
-# NOTE FOR TEAMMATE 1 (Storefront & Discovery):
-# Expand this router with price-range filtering, sorting, comparison (/compare),
-# search-gap logging, wishlists, and verified reviews without modifying Member 4 routers.
+# NOTE FOR ROLE 2 (Storefront & Discovery):
+# Expand this router with price-range, PEGI, genre filtering, sorting, 2-product comparison (/compare),
+# search-gap logging, wishlists, and verified reviews without modifying Role 1 routers.
 router = APIRouter(prefix="/products", tags=["Storefront Catalog (Preview Stub)"])
 
 

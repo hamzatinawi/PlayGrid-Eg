@@ -1,6 +1,6 @@
-# PlayGrid EG (v2) — Member 4 Security, Architecture & QA Report
+# PlayGrid EG (v2) — Security, Hardware & QA Report (Role 1: Integration, Security & Hardware)
 
-**Author:** Member 4 (Security Architect, Cryptography & Hardware Verification Lead)  
+**Author:** Role 1 (Integration, Security & Hardware Lead)  
 **Platform:** PlayGrid EG (v2) — Enterprise Gaming E-Commerce & Hardware Verification Ecosystem  
 **Stack:** FastAPI 0.115.6 · SQLAlchemy 2.0.36 · SQLite · PyJWT · bcrypt · React 18 · Vite · Tailwind CSS  
 
@@ -12,10 +12,10 @@ PlayGrid EG (v2) adopts a **decoupled client-server architecture** with strict d
 
 ```text
 React 18 + Vite + Tailwind (SPA)
-   ├── /store, /checkout, /admin/bi          (Teammates 1, 2, 3 Extension Slots)
-   ├── /vault/check, /vault/my-devices       (Member 4: Anti-Theft Serial Vault)
-   ├── /gamepad-lab, /verify-cert/:code      (Member 4: Web Gamepad Diagnostics Lab)
-   └── /admin/security                       (Member 4: Super Admin Integrity & Audit Center)
+   ├── /store, /checkout, /admin/bi          (Roles 2, 3 & 4 Extension Slots)
+   ├── /vault/check, /vault/my-devices       (Role 1: Anti-Theft Serial Vault)
+   ├── /gamepad-lab, /verify-cert/:code      (Role 1: Web Gamepad Diagnostics Lab)
+   └── /admin/security                       (Role 1: Super Admin Integrity & Audit Center)
           │
           ▼  HTTPS / JSON + Bearer JWT
 FastAPI Backend (/api/*)

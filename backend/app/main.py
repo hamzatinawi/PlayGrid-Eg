@@ -28,6 +28,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
+    allow_origin_regex=r"https?://.*",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -48,11 +49,11 @@ def health_check(db: Session = Depends(get_db)):
     }
 
 
-# === MEMBER 4 ROUTERS (Core Security, Vault & Hardware Lab) ===
+# === ROLE 1 ROUTERS (Integration, Security, Vault & Hardware Lab) ===
 app.include_router(auth.router, prefix="/api")
 app.include_router(audit.router, prefix="/api")
 app.include_router(vault.router, prefix="/api")
 app.include_router(gamepad.router, prefix="/api")
 
-# === TEAMMATE ROUTERS (Plug in new domain routers below) ===
+# === TEAMMATE ROUTERS (Roles 2, 3 & 4 — Plug in new domain routers below) ===
 app.include_router(products.router, prefix="/api")

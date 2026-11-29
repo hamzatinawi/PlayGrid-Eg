@@ -17,7 +17,10 @@ erDiagram
     USERS ||--o{ GAMEPAD_CERTIFICATES : "issues"
     USERS ||--o{ WISHLISTS : "saves"
     USERS ||--o{ REVIEWS : "writes"
+    USERS ||--o{ CART_ITEMS : "holds_in_cart"
     USERS ||--o{ ORDERS : "places"
+    USERS ||--o{ RETURN_REQUESTS : "submits"
+    USERS ||--o{ RECOMMENDATION_LOGS : "queries"
     USERS ||--o{ SWAP_LISTINGS : "lists"
     USERS ||--o{ SQUAD_CHECKOUTS : "hosts"
     USERS ||--o{ SQUAD_CONTRIBUTIONS : "contributes"
@@ -28,9 +31,12 @@ erDiagram
 
     PRODUCTS ||--o{ WISHLISTS : "wishlisted_in"
     PRODUCTS ||--o{ REVIEWS : "reviewed_in"
+    PRODUCTS ||--o{ CART_ITEMS : "added_to"
     PRODUCTS ||--o{ ORDER_ITEMS : "ordered_in"
 
     ORDERS ||--o{ ORDER_ITEMS : "contains"
+    ORDERS ||--o{ ORDER_STATUS_HISTORY : "tracks"
+    ORDERS ||--o{ RETURN_REQUESTS : "may_trigger"
     COUPONS ||--o{ ORDERS : "discounts"
 
     SWAP_CYCLES ||--o{ SWAP_LISTINGS : "groups"
@@ -158,6 +164,14 @@ erDiagram
         datetime created_at
     }
 
+    CART_ITEMS {
+        int id PK
+        int user_id FK
+        int product_id FK
+        int quantity
+        datetime added_at
+    }
+
     COUPONS {
         int id PK
         string code UK
@@ -178,8 +192,9 @@ erDiagram
         float subtotal_egp
         float discount_egp
         float total_egp
-        string payment_method
-        string status
+        string payment_method "COD | INSTAPAY | VODAFONE_CASH"
+        string payment_reference
+        string status "PLACED | CONFIRMED | PACKED | SHIPPED | DELIVERED"
         text shipping_snapshot_json
         datetime created_at
     }
@@ -192,11 +207,38 @@ erDiagram
         float unit_price_egp
     }
 
+    ORDER_STATUS_HISTORY {
+        int id PK
+        int order_id FK
+        string status
+        string note
+        datetime created_at
+    }
+
+    RETURN_REQUESTS {
+        int id PK
+        int order_id FK
+        int user_id FK
+        text reason
+        string status "PENDING | APPROVED | REJECTED | REFUNDED"
+        text admin_notes
+        datetime created_at
+    }
+
     SEARCH_GAPS {
         int id PK
         string query_text UK
         int search_count
         datetime last_searched_at
+    }
+
+    RECOMMENDATION_LOGS {
+        int id PK
+        int user_id FK
+        text query_text
+        int extracted_budget_egp
+        text recommended_product_ids
+        datetime created_at
     }
 
     SWAP_LISTINGS {
@@ -246,11 +288,11 @@ erDiagram
 
 | Model File | Tables Included | Primary Owner |
 |---|---|---|
-| `user.py` | `users`, `audit_logs` | **Member 4** (Implemented) |
-| `vault.py` | `console_vault_devices`, `vault_events`, `ownership_transfer_otps` | **Member 4** (Implemented) |
-| `gamepad.py` | `gamepad_certificates` | **Member 4** (Implemented) |
-| `commerce.py` | `products`, `wishlists`, `reviews`, `coupons`, `orders`, `order_items`, `search_gaps` | **Members 1, 2, 3** (Tables pre-created; `products` seeded) |
-| `advanced.py` | `swap_listings`, `swap_cycles`, `squad_checkouts`, `squad_contributions` | **Sprint 2+ (Graph Swap & Squad Pay)** |
+| `user.py` | `users`, `audit_logs` | **Role 1 — Integration, Security & Hardware** (Implemented) |
+| `vault.py` | `console_vault_devices`, `vault_events`, `ownership_transfer_otps` | **Role 1 — Integration, Security & Hardware** (Implemented) |
+| `gamepad.py` | `gamepad_certificates` | **Role 1 — Integration, Security & Hardware** (Implemented) |
+| `commerce.py` | `products`, `wishlists`, `reviews`, `cart_items`, `coupons`, `orders`, `order_items`, `order_status_history`, `return_requests`, `search_gaps`, `recommendation_logs` | **Roles 2, 3 & 4** (Tables pre-provisioned; `products` & `coupons` seeded) |
+| `advanced.py` | `swap_listings`, `swap_cycles`, `squad_checkouts`, `squad_contributions` | **Role 1 — Post-Wednesday Sprint (Graph Swap)** |
 
 ---
 

@@ -61,23 +61,23 @@ export default function HomePage() {
 
   const teamModules = [
     {
-      owner: 'Member 1 · Storefront',
-      name: 'Discovery, Compare & Reviews',
+      owner: 'Role 2 · Storefront & Discovery',
+      name: 'Catalog Filters, 2-Item Compare, Wishlist & Reviews',
       status: 'Preview Live (24 EGP Items Seeded)',
       to: '/store',
       icon: <Store className="w-5 h-5 text-cyan-400" />,
     },
     {
-      owner: 'Member 2 · Commerce',
-      name: 'Cart, Coupons, COD & PDF Invoice',
-      status: 'Contract Ready',
+      owner: 'Role 3 · Checkout & Orders',
+      name: 'Cart, COD/InstaPay/Vodafone Cash, Timeline & QR PDF',
+      status: 'Schema & API Contract Ready',
       to: '/checkout',
       icon: <ShoppingBag className="w-5 h-5 text-violet-400" />,
     },
     {
-      owner: 'Member 3 · Intelligence',
-      name: 'Executive BI & Search-Gap Radar',
-      status: 'Contract Ready',
+      owner: 'Role 4 · Admin BI & Analytics',
+      name: 'BI Charts, Low-Stock, Returns, CSV, Recommendations & Radar',
+      status: 'Schema & API Contract Ready',
       to: '/admin/bi',
       icon: <BarChart3 className="w-5 h-5 text-amber-400" />,
     },
@@ -146,11 +146,11 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Flagship Member 4 Modules */}
+      {/* Flagship Role 1 Modules */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-bold text-white">Security, Vault &amp; Hardware Verification Modules</h2>
-          <span className="text-xs font-mono text-emerald-400">MEMBER 4 · PRODUCTION READY</span>
+          <span className="text-xs font-mono text-emerald-400">ROLE 1 (INTEGRATION, SECURITY &amp; HARDWARE) · LIVE</span>
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {flagshipModules.map((mod) => (

@@ -1,7 +1,7 @@
 # Multi-Way Graph Game Swap Engine — Algorithmic & System Design Specification
 
-**Author:** Member 4 (Security, Cryptography & Systems Architecture)  
-**Target Sprint:** Post-Core Milestone (Sprint 2)  
+**Author:** Role 1 (Integration, Security & Hardware Lead)  
+**Target Sprint:** Post-Wednesday Milestone (Sprint 2)  
 **Database Models Pre-Provisioned:** `swap_listings`, `swap_cycles` (`backend/app/models/advanced.py`)
 
 ---

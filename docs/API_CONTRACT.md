@@ -7,10 +7,10 @@
 ---
 
 ## Ownership Legend
-- **Member 4 [Implemented]**: Core Security, Auth, RBAC, Audit Trail, Serial Vault & Hash-Chain, Live Gamepad Diagnostics Lab
-- **Member 1 [Storefront]**: Product Discovery, Advanced Filtering, Spec Comparison, Wishlists, Verified Reviews
-- **Member 2 [Checkout]**: Shopping Cart, Coupons, Order Placement, Egyptian COD/Wallet Simulation, PDF Invoices
-- **Member 3 [Admin BI]**: Executive Revenue KPIs, Inventory Alerts, Search-Gap Intelligence
+- **Role 1 — Integration, Security & Hardware [Implemented]**: GitHub/ERD/Contract, Auth, RBAC, Audit Trail, Serial Vault & Hash-Chain + OTP, Live Gamepad Diagnostics Lab (Web Gamepad API + QR), Graph Swap Design Spec
+- **Role 2 — Storefront & Discovery**: Product Catalog, Instant Search & Advanced Filtering (Price, Platform, PEGI Rating, Genre), 2-Product Side-by-Side Compare, Wishlist, Verified Reviews
+- **Role 3 — Checkout & Orders**: Persistent Cart, Multi-Payment (COD, InstaPay & Vodafone Cash simulation), Promo Coupons, Step-by-Step Order Timeline, Auto PDF Invoice with QR Code
+- **Role 4 — Admin BI & Analytics**: BI Revenue/Sales Charts, Critical Low-Stock Alerts, Orders & Returns Management + CSV Export, Recommendations Engine Integration, Missing-Games Search-Gap Radar
 
 ---
 
@@ -24,7 +24,7 @@
 
 ---
 
-## 2. Authentication & RBAC — Member 4 [Implemented]
+## 2. Authentication & RBAC — Role 1 [Implemented]
 
 ### `POST /api/auth/register`
 - **Role:** Public
@@ -60,7 +60,7 @@
 
 ---
 
-## 3. Enterprise Audit Trail — Member 4 [Implemented]
+## 3. Enterprise Audit Trail — Role 1 [Implemented]
 
 ### `GET /api/audit-logs`
 - **Role:** `super_admin` only
@@ -73,7 +73,7 @@
 
 ---
 
-## 4. Console Serial Vault & Anti-Theft Hash Chain — Member 4 [Implemented]
+## 4. Console Serial Vault & Anti-Theft Hash Chain — Role 1 [Implemented]
 
 ### `POST /api/vault/register`
 - **Role:** Authenticated
@@ -155,7 +155,7 @@
 
 ---
 
-## 5. Live Gamepad Hardware Diagnostics Lab — Member 4 [Implemented]
+## 5. Live Gamepad Hardware Diagnostics Lab — Role 1 [Implemented]
 
 ### `POST /api/gamepad/certificates`
 - **Role:** Authenticated
@@ -190,19 +190,22 @@
 
 ## 6. Planned Teammate Modules (Contracted Extension Points)
 
-### Member 1 — Storefront, Discovery & Community
-- `GET /api/products` (upgrade with price range, sorting, pagination, search-gap logging)
-- `GET /api/products/compare?ids=1,2,3` (side-by-side spec comparison)
+### Role 2 — Storefront & Discovery
+- `GET /api/products` (upgrade with instant search, price range, platform, PEGI rating, genre filters, pagination, and search-gap logging)
+- `GET /api/products/compare?left_id=1&right_id=2` (2-product side-by-side spec comparison)
 - `POST /api/wishlist/{product_id}` / `GET /api/wishlist` / `DELETE /api/wishlist/{product_id}`
-- `POST /api/products/{product_id}/reviews` / `GET /api/products/{product_id}/reviews`
+- `POST /api/products/{product_id}/reviews` / `GET /api/products/{product_id}/reviews` (verified reviews)
 
-### Member 2 — Cart, Coupons, Checkout & PDF Invoices
+### Role 3 — Checkout & Orders
+- `GET /api/cart`, `POST /api/cart/items`, `PATCH /api/cart/items/{id}`, `DELETE /api/cart/items/{id}`
 - `POST /api/coupons/validate` (`{ "code": "PLAY10", "subtotal_egp": 2650 }`)
-- `POST /api/orders` (transactional stock deduction + coupon usage increment + order creation)
-- `GET /api/orders/my` & `PATCH /api/orders/{order_id}/status` (`inventory_manager` / `super_admin`)
-- `GET /api/orders/{order_id}/invoice.pdf` (branded EGP invoice download)
+- `POST /api/orders` (transactional stock deduction + COD / InstaPay / Vodafone Cash simulation + initial `PLACED` timeline event)
+- `GET /api/orders/my` & `GET /api/orders/{order_id}/timeline` (step-by-step order timeline)
+- `GET /api/orders/{order_id}/invoice.pdf` (auto-generated EGP PDF invoice with embedded QR code)
 
-### Member 3 — Admin Business Intelligence & Analytics
-- `GET /api/admin/bi/overview` (GMV EGP, order conversion, top platforms, low-stock alerts)
-- `GET /api/admin/bi/revenue-series` (daily/monthly EGP time series)
-- `GET /api/admin/bi/search-gaps` (top zero-result queries from `search_gaps` table)
+### Role 4 — Admin BI & Analytics
+- `GET /api/admin/bi/overview` & `GET /api/admin/bi/revenue-series` (GMV EGP, sales charts, conversion KPIs)
+- `GET /api/admin/bi/low-stock` (critical low-stock inventory alerts)
+- `GET / PATCH /api/admin/orders` & `/api/admin/returns` + `GET /api/admin/orders/export.csv` (orders, returns management & CSV export)
+- `POST /api/recommendations` (linked content/AI game recommendation engine)
+- `GET /api/admin/bi/search-gaps` (missing games demand radar from `search_gaps` table)

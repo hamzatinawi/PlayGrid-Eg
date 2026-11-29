@@ -10,7 +10,7 @@ def utc_now() -> datetime:
 
 
 class Product(Base):
-    """Storefront catalog item (owned by Member 1, seeded for team integration)."""
+    """Storefront catalog item (Role 2: Storefront & Discovery, seeded for team integration)."""
 
     __tablename__ = "products"
 
@@ -30,7 +30,7 @@ class Product(Base):
 
 
 class Wishlist(Base):
-    """Customer product wishlist (Member 1)."""
+    """Customer product wishlist (Role 2: Storefront & Discovery)."""
 
     __tablename__ = "wishlists"
 
@@ -41,7 +41,7 @@ class Wishlist(Base):
 
 
 class Review(Base):
-    """Verified product review (Member 1)."""
+    """Verified product review (Role 2: Storefront & Discovery)."""
 
     __tablename__ = "reviews"
 
@@ -55,8 +55,20 @@ class Review(Base):
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
 
 
+class CartItem(Base):
+    """Persistent customer shopping cart item (Role 3: Checkout & Orders)."""
+
+    __tablename__ = "cart_items"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    product_id = Column(Integer, ForeignKey("products.id"), nullable=False, index=True)
+    quantity = Column(Integer, default=1, nullable=False)
+    added_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
 class Coupon(Base):
-    """Promotional discount coupon (Member 2)."""
+    """Promotional discount coupon (Role 3: Checkout & Orders)."""
 
     __tablename__ = "coupons"
 
@@ -72,7 +84,7 @@ class Coupon(Base):
 
 
 class Order(Base):
-    """Customer order record (Member 2)."""
+    """Customer order record supporting COD, InstaPay, and Vodafone Cash simulation (Role 3)."""
 
     __tablename__ = "orders"
 
@@ -83,16 +95,18 @@ class Order(Base):
     subtotal_egp = Column(Float, nullable=False)
     discount_egp = Column(Float, default=0.0, nullable=False)
     total_egp = Column(Float, nullable=False)
-    payment_method = Column(String(60), default="Cash on Delivery (COD)", nullable=False)
-    status = Column(String(32), default="Pending", nullable=False, index=True)
+    payment_method = Column(String(60), default="COD", nullable=False)  # COD | INSTAPAY | VODAFONE_CASH
+    payment_reference = Column(String(80), default="", nullable=False)
+    status = Column(String(32), default="PLACED", nullable=False, index=True)
     shipping_snapshot_json = Column(Text, default="{}", nullable=False)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
 
     items = relationship("OrderItem", back_populates="order", cascade="all, delete-orphan")
+    timeline = relationship("OrderStatusEvent", back_populates="order", cascade="all, delete-orphan")
 
 
 class OrderItem(Base):
-    """Line item belonging to a customer order (Member 2)."""
+    """Line item belonging to a customer order (Role 3: Checkout & Orders)."""
 
     __tablename__ = "order_items"
 
@@ -105,8 +119,36 @@ class OrderItem(Base):
     order = relationship("Order", back_populates="items")
 
 
+class OrderStatusEvent(Base):
+    """Step-by-step order timeline event (Role 3: Checkout & Orders)."""
+
+    __tablename__ = "order_status_history"
+
+    id = Column(Integer, primary_key=True, index=True)
+    order_id = Column(Integer, ForeignKey("orders.id"), nullable=False, index=True)
+    status = Column(String(32), nullable=False)  # PLACED | CONFIRMED | PACKED | SHIPPED | DELIVERED | RETURN_REQUESTED
+    note = Column(String(255), default="", nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+    order = relationship("Order", back_populates="timeline")
+
+
+class ReturnRequest(Base):
+    """Customer order return & refund workflow record (Role 4: Admin BI & Orders/Returns)."""
+
+    __tablename__ = "return_requests"
+
+    id = Column(Integer, primary_key=True, index=True)
+    order_id = Column(Integer, ForeignKey("orders.id"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    reason = Column(Text, nullable=False)
+    status = Column(String(32), default="PENDING", nullable=False)  # PENDING | APPROVED | REJECTED | REFUNDED
+    admin_notes = Column(Text, default="", nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
 class SearchGap(Base):
-    """Zero-result search query tracker for Admin BI demand intelligence (Member 3)."""
+    """Zero-result search query tracker for Admin BI demand radar (Role 4: Admin BI & Analytics)."""
 
     __tablename__ = "search_gaps"
 
@@ -114,3 +156,16 @@ class SearchGap(Base):
     query_text = Column(String(160), unique=True, index=True, nullable=False)
     search_count = Column(Integer, default=1, nullable=False)
     last_searched_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+class RecommendationLog(Base):
+    """AI/content-based game recommendation telemetry (Role 4: Admin BI & Recommendations)."""
+
+    __tablename__ = "recommendation_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
+    query_text = Column(Text, nullable=False)
+    extracted_budget_egp = Column(Integer, nullable=True)
+    recommended_product_ids = Column(Text, default="[]", nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)

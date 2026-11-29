@@ -27,7 +27,7 @@ export default function StorefrontPage() {
       <div className="p-5 rounded-2xl bg-gradient-to-r from-cyan-950/50 to-violet-950/40 border border-cyan-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <span className="text-[11px] font-mono uppercase text-cyan-300">
-            Teammate 1 Handoff Module · Live Seeded Preview
+            Role 2 (Storefront &amp; Discovery) · Live Seeded Preview
           </span>
           <h1 className="text-2xl font-extrabold text-white flex items-center gap-2 mt-0.5">
             <Store className="w-6 h-6 text-cyan-400" />
@@ -35,7 +35,7 @@ export default function StorefrontPage() {
           </h1>
         </div>
         <p className="text-xs text-slate-300 max-w-md">
-          Served live from <code className="text-cyan-300">GET /api/products</code>. Member 1 will expand this module with Compare Matrix, Wishlists &amp; Verified Reviews.
+          Served live from <code className="text-cyan-300">GET /api/products</code>. Role 2 expands this module with Price/PEGI/Genre Filters, Side-by-Side 2-Product Compare, Wishlist &amp; Verified Reviews.
         </p>
       </div>
 
