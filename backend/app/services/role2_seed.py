@@ -67,7 +67,7 @@ PRE_OWNED_ITEMS = [
         "price_egp": 5400.0,
         "stock_qty": 4,
         "pegi_rating": "N/A",
-        "image_url": "",
+        "image_url": "/images/products/item_25.jpg",
         "is_featured": True,
         "condition": "VERIFIED_PRE_OWNED",
         "condition_grade": "MINT",
@@ -87,7 +87,7 @@ PRE_OWNED_ITEMS = [
         "price_egp": 2650.0,
         "stock_qty": 6,
         "pegi_rating": "N/A",
-        "image_url": "",
+        "image_url": "/images/products/item_26.jpg",
         "is_featured": True,
         "condition": "VERIFIED_PRE_OWNED",
         "condition_grade": "MINT",
@@ -107,7 +107,7 @@ PRE_OWNED_ITEMS = [
         "price_egp": 11500.0,
         "stock_qty": 4,
         "pegi_rating": "N/A",
-        "image_url": "/images/products/item_23.jpg",
+        "image_url": "/images/products/item_27.jpg",
         "is_featured": False,
         "condition": "VERIFIED_PRE_OWNED",
         "condition_grade": "GOOD",
@@ -188,7 +188,18 @@ def seed_role2_storefront(db: Session) -> None:
     """Idempotently seed Role 2 trust profiles, verified pre-owned listings, and sample reviews."""
     _ensure_zero_drift_vault_and_cert(db)
 
-    # 1. Seed verified pre-owned listings if missing
+    # 1. Seed verified pre-owned listings if missing & sync realistic product images
+    image_backfills = {
+        "gran-turismo-7-ps5": "/images/products/item_14.jpg",
+        "dualsense-wireless-controller-midnight-black-ps5": "/images/products/item_21.jpg",
+        "dualshock-4-wireless-controller-jet-black-ps4": "/images/products/item_22.jpg",
+    }
+    for slug_key, img_path in image_backfills.items():
+        existing_prod = db.query(Product).filter(Product.slug == slug_key).first()
+        if existing_prod and not existing_prod.image_url:
+            existing_prod.image_url = img_path
+            db.commit()
+
     for item in PRE_OWNED_ITEMS:
         product = db.query(Product).filter(Product.slug == item["slug"]).first()
         if not product:
@@ -208,6 +219,9 @@ def seed_role2_storefront(db: Session) -> None:
             db.add(product)
             db.commit()
             db.refresh(product)
+        elif product.image_url != item["image_url"]:
+            product.image_url = item["image_url"]
+            db.commit()
 
         profile = db.query(ProductTrustProfile).filter(ProductTrustProfile.product_id == product.id).first()
         if not profile:

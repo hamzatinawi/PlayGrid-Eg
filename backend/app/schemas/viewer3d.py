@@ -26,11 +26,15 @@ class CameraPreset3D(BaseModel):
 
 
 class Product3DShowcaseResponse(BaseModel):
-    """Complete 3D showcase metadata, camera presets, and live-backed hotspots."""
+    """Complete 3D showcase metadata, textures, camera presets, and live-backed hotspots."""
 
     product_id: int
     product_title: str
+    platform: str
+    pegi_rating: str
+    image_url: str
     model_preset: str  # dualsense | ps5_console | ps4_console | headset | game_case
+    model_variant: str = "standard"  # midnight_black | cosmic_red | edge_pro | dualshock4 | standard
     accent_hex: str
     condition: str
     condition_grade: str
