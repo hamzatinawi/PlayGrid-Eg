@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { BarChart3, LayoutDashboard, ShoppingBag, Undo2, Warehouse } from 'lucide-react';
+import { BarChart3, LayoutDashboard, Radar, ShoppingBag, Sparkles, Undo2, Warehouse } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import OverviewTab from './OverviewTab';
 import StockTab from './StockTab';
 import OrdersTab from './OrdersTab';
 import ReturnsTab from './ReturnsTab';
+import RadarTab from './RadarTab';
+import RecommendationsTab from './RecommendationsTab';
 
 // Role 4 — Admin BI & Analytics dashboard (PG-401 … PG-405).
 // Each tab is its own component; add new ones to TABS below.
@@ -13,6 +15,8 @@ const TABS = [
   { id: 'stock', label: 'Stock', icon: Warehouse, Component: StockTab },
   { id: 'orders', label: 'Orders', icon: ShoppingBag, Component: OrdersTab },
   { id: 'returns', label: 'Returns', icon: Undo2, Component: ReturnsTab },
+  { id: 'radar', label: 'Radar', icon: Radar, Component: RadarTab },
+  { id: 'recommendations', label: 'Recommendations', icon: Sparkles, Component: RecommendationsTab },
 ];
 
 export default function AdminBIPage() {
