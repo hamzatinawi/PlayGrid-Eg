@@ -167,26 +167,28 @@ def test_r2_04_compare_wishlist_and_verified_reviews(role2_client, test_db_sessi
 
 
 def test_r2_05_3d_showcase_hotspots_and_presets(role2_client):
-    """R2-05: 3D Showcase endpoint returns procedural preset, camera angles, and 4 live-backed hotspots."""
+    """R2-05: 3D Showcase returns category-aware presets, camera angles, and product-specific hotspots."""
     items = role2_client.get("/api/products").json()
     zero_pad = next(p for p in items if p["slug"] == "dualsense-cosmic-red-zero-drift-pre-owned")
     ps5_slim = next(p for p in items if p["slug"] == "ps5-slim-1tb-verified-pre-owned")
+    fc25 = next(p for p in items if "FC 25" in p["title"])
 
+    # Controller hotspots
     pad_3d = role2_client.get(f"/api/products/{zero_pad['id']}/3d-showcase")
     assert pad_3d.status_code == 200
     d = pad_3d.json()
     assert d["model_preset"] == "dualsense"
     assert len(d["camera_presets"]) == 4
-    hotspot_titles = {h["title"] for h in d["hotspots"]}
-    assert hotspot_titles == {
-        "Adaptive Triggers",
-        "Hall-Effect Stick Telemetry",
-        "Thermal Cooling",
-        "Chassis Grade",
+    assert {h["title"] for h in d["hotspots"]} == {
+        "Hall-Effect / Analog Stick Drift Telemetry",
+        "Adaptive Triggers (L2/R2) Resistance",
+        "Battery Cycle & USB-C Port",
+        "Shell & Grip Condition",
     }
     stick_hs = next(h for h in d["hotspots"] if h["id"] == "hall-effect-sticks")
     assert "0.0%" in stick_hs["telemetry_value"]
 
+    # Console hotspots (no controller drift telemetry on consoles)
     ps5_3d = role2_client.get(f"/api/products/{ps5_slim['id']}/3d-showcase")
     assert ps5_3d.status_code == 200
     ps5_data = ps5_3d.json()
@@ -194,6 +196,24 @@ def test_r2_05_3d_showcase_hotspots_and_presets(role2_client):
     assert ps5_data["rear_image_url"] == "/images/products/item_23_rear.jpg"
     assert len(ps5_data["inspection_angles"]) == 2
     assert "RENT" in ps5_data["listing_modes"]
+    assert {h["title"] for h in ps5_data["hotspots"]} == {
+        "Thermal Cooling & Fan Acoustics",
+        "Rear I/O Ports (HDMI 2.1 / LAN / Power)",
+        "SSD Expansion & Storage Health",
+        "Outer Chassis & Seal Grade",
+    }
+
+    # Game disc hotspots (no hardware triggers/thermals on game discs)
+    game_3d = role2_client.get(f"/api/products/{fc25['id']}/3d-showcase")
+    assert game_3d.status_code == 200
+    game_data = game_3d.json()
+    assert game_data["model_preset"] == "game_case"
+    assert {h["title"] for h in game_data["hotspots"]} == {
+        "Disc Surface & Blu-ray Integrity",
+        "Region & Language Compatibility",
+        "Digital Patch / DLC Readiness",
+        "Box & Cover Condition",
+    }
 
 
 def test_r2_06_squad_bundle_tiered_discounts_and_slot_claiming(role2_client):
