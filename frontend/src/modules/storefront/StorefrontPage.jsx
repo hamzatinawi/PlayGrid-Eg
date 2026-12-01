@@ -382,30 +382,10 @@ export default function StorefrontPage() {
                 }`}
               >
                 <div>
-                  <Link
-                    to={`/store/${p.id}`}
-                    className="block h-44 bg-gradient-to-br from-slate-900 to-[#090d16] relative overflow-hidden flex items-center justify-center group"
-                  >
-                    {p.image_url ? (
-                      <img
-                        src={p.image_url}
-                        alt={p.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none';
-                        }}
-                      />
-                    ) : (
-                      <Gamepad2 className="w-12 h-12 text-slate-700 group-hover:text-cyan-400 transition-colors" />
-                    )}
-                    <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-black/75 border border-slate-700 text-[10px] font-mono text-cyan-300">
-                      {p.platform}
-                    </span>
-                    <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded bg-black/75 border border-slate-700 text-[10px] font-mono text-slate-300">
-                      PEGI {p.pegi_rating}
-                    </span>
+                  {/* Dedicated Metadata Header Bar (outside cover artwork) */}
+                  <div className="px-3.5 py-2.5 bg-[#0b1120] border-b border-slate-800/80 flex items-center justify-between gap-2">
                     <span
-                      className={`absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded text-[10px] font-mono font-bold border ${
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border whitespace-nowrap ${
                         isPreOwned
                           ? 'bg-emerald-950/90 text-emerald-300 border-emerald-500/50'
                           : 'bg-slate-900/90 text-slate-300 border-slate-700'
@@ -413,6 +393,44 @@ export default function StorefrontPage() {
                     >
                       {isPreOwned ? `PRE-OWNED · ${p.condition_grade}` : 'NEW SEALED'}
                     </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-[10px] font-mono text-cyan-300">
+                        {p.platform}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-[10px] font-mono text-slate-300">
+                        PEGI {p.pegi_rating}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Framed Artwork Container (full cover/hardware visible with dark vignette) */}
+                  <Link
+                    to={`/store/${p.id}`}
+                    className="relative block aspect-[4/3] w-full bg-slate-950/90 overflow-hidden p-3 flex items-center justify-center group border-b border-slate-800/60"
+                  >
+                    {p.image_url ? (
+                      <>
+                        <img
+                          src={p.image_url}
+                          alt=""
+                          aria-hidden="true"
+                          className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-25 scale-110 pointer-events-none"
+                        />
+                        <div className="relative z-10 w-full h-full flex items-center justify-center rounded-xl bg-slate-950/60 ring-1 ring-inset ring-white/10 overflow-hidden p-1.5">
+                          <img
+                            src={p.image_url}
+                            alt={p.title}
+                            className="max-h-full max-w-full w-auto h-auto object-contain rounded-lg shadow-[0_8px_24px_rgba(0,0,0,0.65)] brightness-[0.95] contrast-[1.03] group-hover:scale-[1.04] transition-transform duration-300"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
+                          />
+                          <div className="pointer-events-none absolute inset-0 rounded-xl shadow-[inset_0_0_28px_rgba(2,6,23,0.75)]" />
+                        </div>
+                      </>
+                    ) : (
+                      <Gamepad2 className="w-12 h-12 text-slate-700 group-hover:text-cyan-400 transition-colors" />
+                    )}
                   </Link>
 
                   <div className="p-4 space-y-2.5">

@@ -183,27 +183,43 @@ export default function ProductDetailPage() {
           {viewMode === '3d' ? (
             <Product3DViewer productId={product.id} />
           ) : (
-            <div className="rounded-2xl bg-[#111827] border border-slate-800 overflow-hidden aspect-[4/3] flex items-center justify-center relative">
-              {product.image_url ? (
-                <img src={product.image_url} alt={product.title} className="w-full h-full object-cover" />
-              ) : (
-                <div className="flex flex-col items-center gap-3 text-slate-500">
-                  <Gamepad2 className="w-16 h-16 text-cyan-500/60" />
-                  <span className="text-xs font-mono uppercase">{product.platform} · {product.category}</span>
-                </div>
-              )}
-              <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-black/80 border border-slate-700 text-xs font-mono text-cyan-300">
-                {product.platform}
-              </span>
-              <span
-                className={`absolute top-3 right-3 px-2.5 py-1 rounded-lg text-xs font-mono font-bold border ${
-                  isPreOwned
-                    ? 'bg-emerald-950/90 text-emerald-300 border-emerald-500/50'
-                    : 'bg-slate-900/90 text-slate-200 border-slate-700'
-                }`}
-              >
-                {isPreOwned ? `VERIFIED PRE-OWNED (${product.condition_grade})` : 'NEW FACTORY SEALED'}
-              </span>
+            <div className="rounded-2xl bg-[#111827] border border-slate-800 overflow-hidden shadow-2xl">
+              <div className="px-4 py-2.5 bg-[#0b1120] border-b border-slate-800 flex items-center justify-between gap-2">
+                <span className="px-2.5 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-xs font-mono text-cyan-300">
+                  {product.platform}
+                </span>
+                <span
+                  className={`px-2.5 py-0.5 rounded-md text-xs font-mono font-bold border ${
+                    isPreOwned
+                      ? 'bg-emerald-950/90 text-emerald-300 border-emerald-500/50'
+                      : 'bg-slate-900/90 text-slate-200 border-slate-700'
+                  }`}
+                >
+                  {isPreOwned ? `VERIFIED PRE-OWNED (${product.condition_grade})` : 'NEW FACTORY SEALED'}
+                </span>
+              </div>
+              <div className="relative aspect-[4/3] w-full bg-slate-950/90 flex items-center justify-center p-4 overflow-hidden">
+                {product.image_url ? (
+                  <>
+                    <img
+                      src={product.image_url}
+                      alt=""
+                      aria-hidden="true"
+                      className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-25 scale-110 pointer-events-none"
+                    />
+                    <img
+                      src={product.image_url}
+                      alt={product.title}
+                      className="relative z-10 max-h-full max-w-full w-auto h-auto object-contain rounded-xl shadow-[0_12px_32px_rgba(0,0,0,0.7)]"
+                    />
+                  </>
+                ) : (
+                  <div className="flex flex-col items-center gap-3 text-slate-500">
+                    <Gamepad2 className="w-16 h-16 text-cyan-500/60" />
+                    <span className="text-xs font-mono uppercase">{product.platform} · {product.category}</span>
+                  </div>
+                )}
+              </div>
             </div>
           )}
 

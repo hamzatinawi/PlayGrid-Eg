@@ -24,7 +24,7 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
 
   const linkClass = ({ isActive }) =>
-    `inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+    `inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all ${
       isActive
         ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/40'
         : 'text-slate-300 hover:text-white hover:bg-slate-800/70 border border-transparent'
@@ -38,13 +38,13 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#090d16]/85 backdrop-blur-xl print:hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        <Link to="/" className="flex items-center gap-2.5 shrink-0">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-violet-600 flex items-center justify-center shadow-[0_0_20px_rgba(6,182,212,0.35)]">
-            <Gamepad2 className="w-5 h-5 text-white" />
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 xl:gap-4">
+        <Link to="/" className="flex items-center gap-2 shrink-0 whitespace-nowrap">
+          <div className="w-8 h-8 xl:w-9 xl:h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-violet-600 flex items-center justify-center shadow-[0_0_20px_rgba(6,182,212,0.35)]">
+            <Gamepad2 className="w-4 h-4 xl:w-5 xl:h-5 text-white" />
           </div>
-          <div>
-            <span className="font-extrabold tracking-tight text-white text-base">
+          <div className="flex items-center">
+            <span className="font-extrabold tracking-tight text-white text-sm xl:text-base whitespace-nowrap">
               PlayGrid <span className="text-cyan-400">EG</span>
             </span>
             <span className="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-mono bg-violet-500/20 text-violet-300 border border-violet-500/30">
@@ -54,75 +54,75 @@ export default function Navbar() {
         </Link>
 
         {/* Desktop Nav */}
-        <nav className="hidden lg:flex items-center gap-1">
+        <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 min-w-0">
           <NavLink to="/store" className={linkClass}>
-            <Store className="w-3.5 h-3.5" />
+            <Store className="w-3.5 h-3.5 shrink-0" />
             Storefront
           </NavLink>
           <NavLink to="/squad-bundles" className={linkClass}>
-            <Users className="w-3.5 h-3.5" />
+            <Users className="w-3.5 h-3.5 shrink-0" />
             Squads
           </NavLink>
           <NavLink to="/trade-in" className={linkClass}>
-            <ArrowRightLeft className="w-3.5 h-3.5" />
+            <ArrowRightLeft className="w-3.5 h-3.5 shrink-0" />
             Trade-In
           </NavLink>
           <NavLink to="/vault/check" className={linkClass}>
-            <ShieldCheck className="w-3.5 h-3.5" />
+            <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
             Serial Checker
           </NavLink>
           <NavLink to="/vault/my-devices" className={linkClass}>
-            <Shield className="w-3.5 h-3.5" />
+            <Shield className="w-3.5 h-3.5 shrink-0" />
             My Vault
           </NavLink>
           <NavLink to="/gamepad-lab" className={linkClass}>
-            <Cpu className="w-3.5 h-3.5" />
+            <Cpu className="w-3.5 h-3.5 shrink-0" />
             Gamepad Lab
           </NavLink>
           <NavLink to="/checkout" className={linkClass}>
-            <ShoppingBag className="w-3.5 h-3.5" />
+            <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
             Checkout
           </NavLink>
           <NavLink to="/admin/bi" className={linkClass}>
-            <BarChart3 className="w-3.5 h-3.5" />
+            <BarChart3 className="w-3.5 h-3.5 shrink-0" />
             BI
           </NavLink>
           {user?.role === 'super_admin' && (
             <NavLink to="/admin/security" className={linkClass}>
-              <Lock className="w-3.5 h-3.5 text-amber-400" />
+              <Lock className="w-3.5 h-3.5 shrink-0 text-amber-400" />
               Security Center
             </NavLink>
           )}
         </nav>
 
         {/* Auth Actions */}
-        <div className="hidden lg:flex items-center gap-3 shrink-0">
+        <div className="hidden lg:flex items-center gap-2 shrink-0 whitespace-nowrap">
           {user ? (
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <div className="text-right">
-                <p className="text-xs font-semibold text-white leading-none">{user.full_name}</p>
-                <p className="text-[10px] font-mono text-cyan-400 uppercase mt-1">{user.role}</p>
+                <p className="text-xs font-semibold text-white leading-none whitespace-nowrap">{user.full_name}</p>
+                <p className="text-[10px] font-mono text-cyan-400 uppercase mt-1 whitespace-nowrap">{user.role}</p>
               </div>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition-colors"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 whitespace-nowrap transition-colors"
               >
-                <LogOut className="w-3.5 h-3.5" />
+                <LogOut className="w-3.5 h-3.5 shrink-0" />
                 Sign Out
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <Link
                 to="/login"
-                className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 whitespace-nowrap transition-colors"
               >
                 Sign In
               </Link>
               <Link
                 to="/register"
-                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-cyan-500 to-violet-600 text-white shadow-md hover:from-cyan-400 hover:to-violet-500 transition-all"
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-cyan-500 to-violet-600 text-white shadow-md hover:from-cyan-400 hover:to-violet-500 whitespace-nowrap transition-all"
               >
                 Create Account
               </Link>

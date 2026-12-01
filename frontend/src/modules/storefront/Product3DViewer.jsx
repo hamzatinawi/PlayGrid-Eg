@@ -1,11 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
   Box,
+  Camera,
+  CheckCircle2,
   Crosshair,
   Pause,
   Play,
   RotateCcw,
+  ShieldCheck,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -17,26 +21,26 @@ function createStudioEnvironment(renderer) {
   envScene.background = new THREE.Color(0x070b14);
 
   const overheadSoftbox = new THREE.Mesh(
-    new THREE.PlaneGeometry(10, 10),
+    new THREE.PlaneGeometry(12, 12),
     new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
   );
-  overheadSoftbox.position.set(0, 6, 1);
+  overheadSoftbox.position.set(0, 6.5, 2);
   overheadSoftbox.rotation.x = Math.PI / 2;
   envScene.add(overheadSoftbox);
 
   const cyanStrip = new THREE.Mesh(
-    new THREE.PlaneGeometry(8, 3),
+    new THREE.PlaneGeometry(8, 3.2),
     new THREE.MeshBasicMaterial({ color: 0x22d3ee, side: THREE.DoubleSide })
   );
-  cyanStrip.position.set(-6, 1.5, -2);
+  cyanStrip.position.set(-6, 1.5, 1);
   cyanStrip.lookAt(0, 0, 0);
   envScene.add(cyanStrip);
 
   const violetStrip = new THREE.Mesh(
-    new THREE.PlaneGeometry(8, 3),
+    new THREE.PlaneGeometry(8, 3.2),
     new THREE.MeshBasicMaterial({ color: 0xa78bfa, side: THREE.DoubleSide })
   );
-  violetStrip.position.set(6, 1.0, -2);
+  violetStrip.position.set(6, 1.0, -1.5);
   violetStrip.lookAt(0, 0, 0);
   envScene.add(violetStrip);
 
@@ -45,613 +49,612 @@ function createStudioEnvironment(renderer) {
   return envRT;
 }
 
-function createMicroGripTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 128;
-  canvas.height = 128;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#808080';
-  ctx.fillRect(0, 0, 128, 128);
-  ctx.fillStyle = '#b8b8b8';
-  for (let y = 4; y < 128; y += 8) {
-    for (let x = 4; x < 128; x += 8) {
-      ctx.beginPath();
-      ctx.arc(x + ((y / 8) % 2) * 4, y, 1.4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(4, 4);
-  return tex;
-}
-
-function createSymbolButtonTexture(symbol, color) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 128;
-  canvas.height = 128;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#111827';
-  ctx.fillRect(0, 0, 128, 128);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 10;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  if (symbol === 'triangle') {
-    ctx.beginPath();
-    ctx.moveTo(64, 28);
-    ctx.lineTo(98, 94);
-    ctx.lineTo(30, 94);
-    ctx.closePath();
-    ctx.stroke();
-  } else if (symbol === 'circle') {
-    ctx.beginPath();
-    ctx.arc(64, 64, 32, 0, Math.PI * 2);
-    ctx.stroke();
-  } else if (symbol === 'cross') {
-    ctx.beginPath();
-    ctx.moveTo(36, 36);
-    ctx.lineTo(92, 92);
-    ctx.moveTo(92, 36);
-    ctx.lineTo(36, 92);
-    ctx.stroke();
-  } else {
-    ctx.strokeRect(34, 34, 60, 60);
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function createVentLouversTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#090d16';
-  ctx.fillRect(0, 0, 256, 256);
-  ctx.fillStyle = '#1e293b';
-  for (let y = 8; y < 256; y += 14) {
-    ctx.fillRect(0, y, 256, 5);
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  return tex;
-}
-
-function createGameBannerTexture(title, platform, pegi) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 680;
-  const ctx = canvas.getContext('2d');
-
-  // Dark rich fallback gradient
-  const grad = ctx.createLinearGradient(0, 0, 512, 680);
-  grad.addColorStop(0, '#0f172a');
-  grad.addColorStop(0.55, '#1e293b');
-  grad.addColorStop(1, '#090d16');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 512, 680);
-
-  // Subtle geometric artwork lines
-  ctx.strokeStyle = 'rgba(6,182,212,0.35)';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.arc(256, 390, 140, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Top PS5 / PS4 Header Banner
-  const isPs4 = platform?.toUpperCase() === 'PS4';
-  ctx.fillStyle = isPs4 ? '#1d4ed8' : '#f8fafc';
-  ctx.fillRect(0, 0, 512, 74);
-  ctx.fillStyle = isPs4 ? '#ffffff' : '#090d16';
-  ctx.font = 'bold 34px Inter, sans-serif';
-  ctx.fillText(platform || 'PS5', 28, 49);
-  ctx.font = '600 18px monospace';
-  ctx.fillStyle = isPs4 ? '#bfdbfe' : '#0284c7';
-  ctx.fillText('PLAYGRID EG EDITION', 235, 45);
-
-  // Title text
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 30px Inter, sans-serif';
-  const words = (title || 'PlayStation Title').split(' ');
-  let line = '';
-  let y = 515;
-  words.forEach((word) => {
-    const test = line ? `${line} ${word}` : word;
-    if (ctx.measureText(test).width > 430) {
-      ctx.fillText(line, 36, y);
-      line = word;
-      y += 38;
-    } else {
-      line = test;
-    }
-  });
-  if (line) ctx.fillText(line, 36, y);
-
-  // PEGI badge
-  ctx.fillStyle = '#06b6d4';
-  ctx.fillRect(36, 608, 92, 40);
-  ctx.fillStyle = '#090d16';
-  ctx.font = 'bold 20px monospace';
-  ctx.fillText(`PEGI ${pegi || '12+'}`, 44, 635);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function buildSculptedController(accentHex, variant) {
+/**
+ * True multi-part 3D PS5 Slim Disc Console with curved matte-white faceplates,
+ * glossy dark center core, dual LED channels, front/rear I/O ports & circular stand.
+ */
+function buildPS5ConsoleModel(accentHex) {
   const group = new THREE.Group();
-  const gripBump = createMicroGripTexture();
-
-  const palette = {
-    midnight_black: { shell: 0x181c24, trim: 0x090d16, glow: 0x06b6d4, isEdge: false, isDs4: false },
-    cosmic_red: { shell: 0xb91c3b, trim: 0x111827, glow: 0xf43f5e, isEdge: false, isDs4: false },
-    edge_pro: { shell: 0xf1f5f9, trim: 0x0b0f19, glow: 0x06b6d4, isEdge: true, isDs4: false },
-    dualshock4: { shell: 0x141923, trim: 0x0b0f19, glow: 0x3b82f6, isEdge: false, isDs4: true },
-    standard: { shell: 0xe2e8f0, trim: 0x0f172a, glow: new THREE.Color(accentHex).getHex(), isEdge: false, isDs4: false },
-  }[variant] || { shell: 0xe2e8f0, trim: 0x0f172a, glow: 0x06b6d4, isEdge: false, isDs4: false };
-
-  const shellMat = new THREE.MeshPhysicalMaterial({
-    color: palette.shell,
-    roughness: 0.34,
-    metalness: 0.08,
-    clearcoat: 0.35,
-    clearcoatRoughness: 0.25,
-    bumpMap: gripBump,
-    bumpScale: 0.008,
-  });
-
-  const pianoTrimMat = new THREE.MeshPhysicalMaterial({
-    color: palette.trim,
-    roughness: 0.16,
-    metalness: 0.25,
-    clearcoat: 0.9,
-    clearcoatRoughness: 0.12,
-  });
-
-  const rubberMat = new THREE.MeshStandardMaterial({
-    color: 0x11151d,
-    roughness: 0.72,
-    metalness: 0.05,
-    bumpMap: gripBump,
-    bumpScale: 0.015,
-  });
-
-  const metalMat = new THREE.MeshStandardMaterial({
-    color: 0x94a3b8,
-    roughness: 0.24,
-    metalness: 0.85,
-  });
-
-  const glowMat = new THREE.MeshStandardMaterial({
-    color: palette.glow,
-    emissive: palette.glow,
-    emissiveIntensity: 1.4,
-    roughness: 0.15,
-  });
-
-  // Sculpted DualSense upper shell via Bezier ExtrudeGeometry
-  const shellShape = new THREE.Shape();
-  shellShape.moveTo(-1.05, 0.42);
-  shellShape.quadraticCurveTo(0, 0.56, 1.05, 0.42);
-  shellShape.bezierCurveTo(1.42, 0.36, 1.56, -0.15, 1.42, -0.78);
-  shellShape.bezierCurveTo(1.32, -1.08, 1.04, -1.12, 0.88, -0.82);
-  shellShape.quadraticCurveTo(0.65, -0.35, 0.42, -0.32);
-  shellShape.lineTo(-0.42, -0.32);
-  shellShape.quadraticCurveTo(-0.65, -0.35, -0.88, -0.82);
-  shellShape.bezierCurveTo(-1.04, -1.12, -1.32, -1.08, -1.42, -0.78);
-  shellShape.bezierCurveTo(-1.56, -0.15, -1.42, 0.36, -1.05, 0.42);
-
-  const mainShellGeo = new THREE.ExtrudeGeometry(shellShape, {
-    depth: 0.34,
-    bevelEnabled: true,
-    bevelThickness: 0.11,
-    bevelSize: 0.08,
-    bevelSegments: 5,
-    curveSegments: 24,
-  });
-  mainShellGeo.center();
-  const mainShell = new THREE.Mesh(mainShellGeo, shellMat);
-  mainShell.rotation.x = -Math.PI / 2;
-  group.add(mainShell);
-
-  // Glossy central U-trim faceplate
-  const trimShape = new THREE.Shape();
-  trimShape.moveTo(-0.56, 0.44);
-  trimShape.lineTo(0.56, 0.44);
-  trimShape.lineTo(0.48, -0.32);
-  trimShape.quadraticCurveTo(0, -0.44, -0.48, -0.32);
-  trimShape.closePath();
-
-  const trimGeo = new THREE.ExtrudeGeometry(trimShape, {
-    depth: 0.38,
-    bevelEnabled: true,
-    bevelThickness: 0.04,
-    bevelSize: 0.03,
-    bevelSegments: 3,
-  });
-  trimGeo.center();
-  const centerTrim = new THREE.Mesh(trimGeo, pianoTrimMat);
-  centerTrim.rotation.x = -Math.PI / 2;
-  centerTrim.position.set(0, 0.02, 0.04);
-  group.add(centerTrim);
-
-  // Sculpted trapezoidal Touchpad + side RGB lightbars
-  const padGeo = new THREE.BoxGeometry(0.92, 0.07, 0.52);
-  const touchpad = new THREE.Mesh(padGeo, pianoTrimMat);
-  touchpad.position.set(0, 0.27, -0.2);
-  group.add(touchpad);
-
-  [-0.48, 0.48].forEach((xSide) => {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.055, 0.52), glowMat);
-    bar.position.set(xSide, 0.27, -0.2);
-    bar.rotation.y = xSide < 0 ? 0.08 : -0.08;
-    group.add(bar);
-  });
-
-  // Twin Contoured Analog Thumbsticks (gimbal dome + shaft + concave rubber cap + ring)
-  [-0.42, 0.42].forEach((xSide) => {
-    const gimbal = new THREE.Mesh(new THREE.SphereGeometry(0.18, 24, 16), rubberMat);
-    gimbal.scale.set(1, 0.55, 1);
-    gimbal.position.set(xSide, 0.24, 0.22);
-    group.add(gimbal);
-
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.08, 0.18, 20), metalMat);
-    stem.position.set(xSide, 0.34, 0.22);
-    group.add(stem);
-
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.145, 0.065, 28), rubberMat);
-    cap.position.set(xSide, 0.43, 0.22);
-    group.add(cap);
-
-    const gripRing = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.02, 10, 28), rubberMat);
-    gripRing.rotation.x = Math.PI / 2;
-    gripRing.position.set(xSide, 0.46, 0.22);
-    group.add(gripRing);
-  });
-
-  // PlayStation Face Buttons with authentic Triangle/Circle/Cross/Square decals
-  const faceButtons = [
-    { sym: 'triangle', color: '#34d399', dx: 0, dz: -0.18 },
-    { sym: 'circle', color: '#fb7185', dx: 0.18, dz: 0 },
-    { sym: 'cross', color: '#60a5fa', dx: 0, dz: 0.18 },
-    { sym: 'square', color: '#e879f9', dx: -0.18, dz: 0 },
-  ];
-  faceButtons.forEach(({ sym, color, dx, dz }) => {
-    const tex = createSymbolButtonTexture(sym, color);
-    const btnMat = new THREE.MeshPhysicalMaterial({
-      map: tex,
-      roughness: 0.2,
-      clearcoat: 0.85,
-    });
-    const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.08, 0.065, 24), btnMat);
-    btn.position.set(0.86 + dx, 0.28, -0.14 + dz);
-    group.add(btn);
-  });
-
-  // Sculpted D-Pad
-  const dpadH = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.07, 0.12), pianoTrimMat);
-  dpadH.position.set(-0.86, 0.28, -0.14);
-  group.add(dpadH);
-  const dpadV = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.07, 0.36), pianoTrimMat);
-  dpadV.position.set(-0.86, 0.28, -0.14);
-  group.add(dpadV);
-
-  // PS Home Button & Mute Bar
-  const psBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.05, 24), pianoTrimMat);
-  psBtn.position.set(0, 0.25, 0.2);
-  group.add(psBtn);
-  const muteLed = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.025, 0.025), glowMat);
-  muteLed.position.set(0, 0.26, 0.32);
-  group.add(muteLed);
-
-  // Curved L1/R1 Bumpers & L2/R2 Adaptive Triggers + Edge Rear Paddles
-  [-1, 1].forEach((side) => {
-    const bumper = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.34, 6, 12), pianoTrimMat);
-    bumper.rotation.z = Math.PI / 2;
-    bumper.rotation.y = side * -0.12;
-    bumper.position.set(side * 0.86, 0.23, -0.58);
-    group.add(bumper);
-
-    const trigger = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.24), metalMat);
-    trigger.position.set(side * 0.86, 0.04, -0.72);
-    trigger.rotation.x = -0.45;
-    group.add(trigger);
-
-    if (palette.isEdge) {
-      const paddle = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.04, 0.38), metalMat);
-      paddle.position.set(side * 0.42, -0.28, 0.2);
-      paddle.rotation.y = side * 0.28;
-      group.add(paddle);
-    }
-  });
-
-  group.rotation.x = 0.26;
-  return group;
-}
-
-function buildPs5ConsoleMesh(accentHex) {
-  const group = new THREE.Group();
-  const louverTex = createVentLouversTexture();
-
-  const whitePlateMat = new THREE.MeshPhysicalMaterial({
+  const whiteMat = new THREE.MeshPhysicalMaterial({
     color: 0xf1f5f9,
-    roughness: 0.32,
-    metalness: 0.06,
+    roughness: 0.34,
+    metalness: 0.04,
     clearcoat: 0.25,
   });
-  const pianoCoreMat = new THREE.MeshPhysicalMaterial({
-    color: 0x090d16,
-    roughness: 0.12,
-    metalness: 0.3,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.08,
+  const blackCoreMat = new THREE.MeshPhysicalMaterial({
+    color: 0x0b0f19,
+    roughness: 0.14,
+    metalness: 0.35,
+    clearcoat: 0.95,
   });
-  const ventMat = new THREE.MeshStandardMaterial({
-    map: louverTex,
-    roughness: 0.6,
+  const darkMetalMat = new THREE.MeshStandardMaterial({
+    color: 0x1e293b,
+    roughness: 0.4,
+    metalness: 0.78,
   });
-  const metalStandMat = new THREE.MeshStandardMaterial({
-    color: 0x475569,
-    roughness: 0.3,
-    metalness: 0.8,
-  });
-  const glowMat = new THREE.MeshStandardMaterial({
+  const ledMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color(accentHex),
     emissive: new THREE.Color(accentHex),
     emissiveIntensity: 1.5,
   });
 
-  // Glossy black central tower
-  const core = new THREE.Mesh(new THREE.BoxGeometry(0.42, 2.08, 1.28), pianoCoreMat);
+  // Circular stand
+  const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.68, 0.06, 48), darkMetalMat);
+  stand.position.set(0, -0.98, 0);
+  group.add(stand);
+
+  // Glossy curved center chassis
+  const core = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.84, 0.96), blackCoreMat);
+  core.position.set(0, -0.02, 0);
   group.add(core);
 
-  // Recessed vent side trim
-  const ventStrip = new THREE.Mesh(new THREE.BoxGeometry(0.44, 2.02, 1.18), ventMat);
-  ventStrip.position.set(0, 0.02, -0.02);
-  group.add(ventStrip);
-
-  // Curved outer S-profile white fins (2-part PS5 Slim split)
-  [-0.27, 0.27].forEach((xSide) => {
-    const finShape = new THREE.Shape();
-    finShape.moveTo(-0.68, -1.08);
-    finShape.quadraticCurveTo(0.1, -1.04, 0.72, -1.02);
-    finShape.bezierCurveTo(0.76, -0.2, 0.66, 0.5, 0.78, 1.16);
-    finShape.quadraticCurveTo(0.0, 1.08, -0.68, 1.12);
-    finShape.closePath();
-
-    const finGeo = new THREE.ExtrudeGeometry(finShape, {
-      depth: 0.055,
-      bevelEnabled: true,
-      bevelThickness: 0.02,
-      bevelSize: 0.02,
-      bevelSegments: 3,
-    });
-    finGeo.center();
-    const fin = new THREE.Mesh(finGeo, whitePlateMat);
-    fin.rotation.y = Math.PI / 2;
-    fin.position.set(xSide, 0.04, 0);
-    group.add(fin);
-
-    // Slim horizontal matte/gloss separation line
-    const slimSplit = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.025, 1.44), pianoCoreMat);
-    slimSplit.position.set(xSide, 0.05, 0);
-    group.add(slimSplit);
-  });
-
-  // Glowing front cyan LED light channels
-  [-0.2, 0.2].forEach((xSide) => {
-    const led = new THREE.Mesh(new THREE.BoxGeometry(0.024, 1.92, 0.04), glowMat);
-    led.position.set(xSide, 0.04, 0.65);
-    group.add(led);
-  });
-
-  // Brushed circular pedestal base
-  const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.84, 0.08, 40), metalStandMat);
-  stand.position.set(0, -1.12, 0);
-  group.add(stand);
-
-  return group;
-}
-
-function buildPs4ProMesh(accentHex) {
-  const group = new THREE.Group();
-  const matteBlack = new THREE.MeshPhysicalMaterial({
-    color: 0x11151d,
-    roughness: 0.42,
-    metalness: 0.18,
-    clearcoat: 0.2,
-  });
-  const ventMat = new THREE.MeshStandardMaterial({
-    map: createVentLouversTexture(),
-    roughness: 0.65,
-  });
-  const glowMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(accentHex || '#3b82f6'),
-    emissive: new THREE.Color(accentHex || '#3b82f6'),
-    emissiveIntensity: 1.5,
-  });
-
-  // Authentic three-tiered slanted PS4 Pro silhouette
-  [-0.22, 0, 0.22].forEach((xOffset, idx) => {
-    const tier = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.92 - idx * 0.04, 1.42 - idx * 0.04), matteBlack);
-    tier.position.set(xOffset, 0, idx * 0.03 - 0.03);
-    tier.rotation.x = -0.14;
-    group.add(tier);
-
-    if (idx < 2) {
-      const gap = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.84, 1.32), ventMat);
-      gap.position.set(xOffset + 0.11, 0, idx * 0.03 - 0.015);
-      gap.rotation.x = -0.14;
-      group.add(gap);
-    }
-  });
-
-  // Iconic blue PS4 light bar along front edge
-  const led = new THREE.Mesh(new THREE.BoxGeometry(0.025, 1.82, 0.04), glowMat);
-  led.position.set(0.11, 0.0, 0.72);
-  led.rotation.x = -0.14;
-  group.add(led);
-
-  const stand = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.07, 1.35), matteBlack);
-  stand.position.set(0, -1.08, 0);
-  group.add(stand);
-
-  return group;
-}
-
-function buildHeadsetMesh(accentHex) {
-  const group = new THREE.Group();
-  const shellMat = new THREE.MeshPhysicalMaterial({
-    color: 0xf1f5f9,
-    roughness: 0.28,
-    clearcoat: 0.5,
-  });
-  const leatherMat = new THREE.MeshStandardMaterial({
-    color: 0x0f172a,
-    roughness: 0.65,
-    bumpMap: createMicroGripTexture(),
-    bumpScale: 0.012,
-  });
-  const glowMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(accentHex),
-    emissive: new THREE.Color(accentHex),
-    emissiveIntensity: 1.3,
-  });
-
-  const band = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.085, 16, 44, Math.PI), shellMat);
-  band.position.set(0, 0.22, 0);
-  group.add(band);
-
-  const innerStrap = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.045, 12, 36, Math.PI), leatherMat);
-  innerStrap.position.set(0, 0.2, 0);
-  group.add(innerStrap);
-
-  [-0.86, 0.86].forEach((xSide) => {
-    const cup = new THREE.Mesh(new THREE.SphereGeometry(0.42, 28, 20), shellMat);
-    cup.scale.set(0.38, 1.12, 0.92);
-    cup.position.set(xSide, -0.16, 0);
-    group.add(cup);
-
-    const cushion = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.11, 14, 28), leatherMat);
-    cushion.rotation.y = Math.PI / 2;
-    cushion.scale.set(1, 1.12, 1);
-    cushion.position.set(xSide > 0 ? xSide - 0.12 : xSide + 0.12, -0.16, 0);
-    group.add(cushion);
-
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.022, 10, 32), glowMat);
-    ring.rotation.y = Math.PI / 2;
-    ring.position.set(xSide > 0 ? xSide + 0.15 : xSide - 0.15, -0.16, 0);
-    group.add(ring);
-  });
-
-  return group;
-}
-
-function buildGameCaseMesh(showcase) {
-  const group = new THREE.Group();
-  const title = showcase?.product_title || 'PlayGrid Title';
-  const platform = showcase?.platform || 'PS5';
-  const pegi = showcase?.pegi_rating || '12+';
-  const imageUrl = showcase?.image_url || '';
-
-  const fallbackTex = createGameBannerTexture(title, platform, pegi);
-  const coverMat = new THREE.MeshPhysicalMaterial({
-    map: fallbackTex,
-    roughness: 0.22,
-    metalness: 0.05,
-    clearcoat: 0.95,
-    clearcoatRoughness: 0.08,
-  });
-
-  // Load real cover art texture asynchronously when available
-  if (imageUrl) {
-    const loader = new THREE.TextureLoader();
-    loader.load(
-      imageUrl,
-      (loadedTex) => {
-        loadedTex.colorSpace = THREE.SRGBColorSpace;
-        coverMat.map = loadedTex;
-        coverMat.needsUpdate = true;
-      },
-      undefined,
-      () => {}
-    );
+  // Dual cyan LED light strips flanking the center core
+  for (const side of [-1, 1]) {
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.022, 1.72, 0.03), ledMat);
+    strip.position.set(side * 0.145, 0.0, 0.46);
+    group.add(strip);
   }
 
-  const casePlasticColor = platform.toUpperCase() === 'PS4' ? 0x1d4ed8 : 0x0f172a;
-  const caseMat = new THREE.MeshPhysicalMaterial({
-    color: casePlasticColor,
-    roughness: 0.2,
-    metalness: 0.1,
-    clearcoat: 0.9,
-  });
+  // Left & Right split Slim faceplates (upper & lower panels with signature horizontal seam)
+  for (const side of [-1, 1]) {
+    const upperPlate = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.88, 1.06), whiteMat);
+    upperPlate.position.set(side * 0.185, 0.47, 0);
+    upperPlate.rotation.z = side * -0.045;
+    group.add(upperPlate);
 
-  // Rounded keep-case spine & body
-  const body = new THREE.Mesh(new THREE.BoxGeometry(1.38, 1.88, 0.16), caseMat);
-  group.add(body);
+    const lowerPlate = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.88, 1.04), whiteMat);
+    lowerPlate.position.set(side * 0.175, -0.47, 0);
+    lowerPlate.rotation.z = side * 0.025;
+    group.add(lowerPlate);
+  }
 
-  // Front & back cover art sleeve
-  const frontArt = new THREE.Mesh(new THREE.PlaneGeometry(1.28, 1.76), coverMat);
-  frontArt.position.set(0.01, 0, 0.085);
-  group.add(frontArt);
+  // Disc Edition optical drive contour bulge on lower-right side
+  const discBulge = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.84, 0.72), whiteMat);
+  discBulge.position.set(0.22, -0.47, 0.1);
+  group.add(discBulge);
 
-  const backArt = new THREE.Mesh(new THREE.PlaneGeometry(1.28, 1.76), coverMat);
-  backArt.position.set(0.01, 0, -0.085);
-  backArt.rotation.y = Math.PI;
-  group.add(backArt);
+  const discSlot = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.46, 0.02), blackCoreMat);
+  discSlot.position.set(0.23, -0.46, 0.46);
+  group.add(discSlot);
 
-  // Top PS5/PS4 retail header bar
-  const bannerColor = platform.toUpperCase() === 'PS4' ? 0x2563eb : 0xf8fafc;
-  const headerBar = new THREE.Mesh(
-    new THREE.BoxGeometry(1.34, 0.16, 0.175),
-    new THREE.MeshStandardMaterial({ color: bannerColor, roughness: 0.25 })
-  );
-  headerBar.position.set(0, 0.85, 0);
-  group.add(headerBar);
+  // Front USB-C / USB-A ports & tactile buttons
+  for (const py of [0.18, 0.06, -0.18, -0.3]) {
+    const port = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.035, 0.03), darkMetalMat);
+    port.position.set(0, py, 0.485);
+    group.add(port);
+  }
 
-  // Holographic iridescent Blu-ray disc peeking beside case
-  const discMat = new THREE.MeshPhysicalMaterial({
-    color: 0xe2e8f0,
-    metalness: 0.9,
-    roughness: 0.12,
-    iridescence: 1.0,
-    iridescenceIOR: 1.3,
-    clearcoat: 1.0,
-  });
-  const disc = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.66, 48), discMat);
-  disc.position.set(0.55, -0.1, -0.13);
-  disc.rotation.y = 0.08;
-  group.add(disc);
+  // Rear cooling exhaust louvers + I/O port block (HDMI 2.1, 2x USB-A, LAN, AC power)
+  for (let i = 0; i < 8; i++) {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.025, 0.04), darkMetalMat);
+    fin.position.set(0, 0.76 - i * 0.085, -0.48);
+    group.add(fin);
+  }
+  const ioPlate = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.72, 0.04), darkMetalMat);
+  ioPlate.position.set(0, -0.45, -0.475);
+  group.add(ioPlate);
+
+  const blueUsbMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.4 });
+  const goldTrimMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.85, roughness: 0.25 });
+  // Dual USB-A
+  for (const ux of [-0.05, 0.05]) {
+    const usb = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.08, 0.03), blueUsbMat);
+    usb.position.set(ux, -0.22, -0.495);
+    group.add(usb);
+  }
+  // LAN port
+  const lan = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.08, 0.03), blackCoreMat);
+  lan.position.set(0, -0.37, -0.495);
+  group.add(lan);
+  // HDMI 2.1 port
+  const hdmi = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.04, 0.03), goldTrimMat);
+  hdmi.position.set(0, -0.52, -0.495);
+  group.add(hdmi);
+  // Figure-8 AC power inlet
+  const ac = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.065, 0.03), blackCoreMat);
+  ac.position.set(0, -0.68, -0.495);
+  group.add(ac);
 
   return group;
 }
 
 /**
- * Interactive 360-degree Three.js product viewer with studio PMREM environment lighting,
- * sculpted PBR hardware geometry, live cover-art textures, orbit/zoom, and 4 inspection hotspots.
+ * True multi-part 3D PS4 Pro 3-tier slanted chassis with front LED lip & rear I/O ports.
+ */
+function buildPS4ConsoleModel(accentHex) {
+  const group = new THREE.Group();
+  const matteBlack = new THREE.MeshPhysicalMaterial({
+    color: 0x111827,
+    roughness: 0.48,
+    metalness: 0.22,
+  });
+  const trimDark = new THREE.MeshStandardMaterial({
+    color: 0x090d16,
+    roughness: 0.35,
+    metalness: 0.65,
+  });
+  const ledMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(accentHex),
+    emissive: new THREE.Color(accentHex),
+    emissiveIntensity: 1.4,
+  });
+
+  // 3 stepped slanted tiers
+  for (let tier = 0; tier < 3; tier++) {
+    const layer = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.14, 1.32), matteBlack);
+    layer.position.set(0, -0.22 + tier * 0.17, (1 - tier) * 0.05);
+    group.add(layer);
+  }
+
+  // Front LED bar
+  const frontLed = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.02, 0.02), ledMat);
+  frontLed.position.set(0, 0.04, 0.69);
+  group.add(frontLed);
+
+  // Rear I/O panel (Optical, HDMI, AUX, LAN, USB, AC)
+  const rearBar = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.22, 0.04), trimDark);
+  rearBar.position.set(0, -0.08, -0.66);
+  group.add(rearBar);
+
+  for (let i = 0; i < 6; i++) {
+    const port = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.03), matteBlack);
+    port.position.set(-0.5 + i * 0.2, -0.08, -0.68);
+    group.add(port);
+  }
+
+  return group;
+}
+
+/**
+ * True multi-part 3D DualSense / DualShock ergonomic controller with grips, sticks,
+ * D-pad, colored PlayStation face buttons, touchpad lightbar, L1/R1 & L2/R2 triggers.
+ */
+function buildControllerModel(variant, accentHex) {
+  const group = new THREE.Group();
+  const isRed = variant === 'cosmic_red';
+  const isBlack = variant === 'midnight_black' || variant === 'dualshock4';
+  const isEdge = variant === 'edge_pro';
+
+  const shellColor = isRed ? 0xdc2626 : isBlack ? 0x161e2e : 0xf1f5f9;
+  const shellMat = new THREE.MeshPhysicalMaterial({
+    color: shellColor,
+    roughness: 0.3,
+    metalness: 0.12,
+    clearcoat: 0.35,
+  });
+  const coreMat = new THREE.MeshPhysicalMaterial({
+    color: 0x0b0f19,
+    roughness: 0.42,
+    metalness: 0.32,
+  });
+  const metalMat = new THREE.MeshStandardMaterial({
+    color: 0xcbd5e1,
+    roughness: 0.22,
+    metalness: 0.88,
+  });
+  const triggerMat = new THREE.MeshStandardMaterial({
+    color: 0x334155,
+    roughness: 0.35,
+    metalness: 0.55,
+  });
+  const ledMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(accentHex),
+    emissive: new THREE.Color(accentHex),
+    emissiveIntensity: 1.4,
+  });
+
+  // Main upper deck & dark lower belly
+  const upperDeck = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.32, 0.94), shellMat);
+  upperDeck.position.set(0, 0.04, 0);
+  group.add(upperDeck);
+
+  const lowerFaceplate = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.28, 0.82), coreMat);
+  lowerFaceplate.position.set(0, -0.08, 0.05);
+  group.add(lowerFaceplate);
+
+  // Left & Right ergonomic angled palm grips (cap attached to local grip pivot)
+  for (const side of [-1, 1]) {
+    const gripPivot = new THREE.Group();
+    gripPivot.position.set(side * 0.8, -0.32, 0.2);
+    gripPivot.rotation.z = side * 0.3;
+    gripPivot.rotation.x = 0.45;
+
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.155, 0.88, 24), shellMat);
+    gripPivot.add(grip);
+
+    const gripCap = new THREE.Mesh(new THREE.SphereGeometry(0.155, 20, 16), coreMat);
+    gripCap.position.set(0, -0.44, 0);
+    gripPivot.add(gripCap);
+    group.add(gripPivot);
+
+    // Shoulder mount
+    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.24, 24, 16), shellMat);
+    shoulder.position.set(side * 0.66, 0.05, -0.14);
+    group.add(shoulder);
+
+    // L1 / R1 Bumpers
+    const bumper = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.18), triggerMat);
+    bumper.position.set(side * 0.62, 0.22, -0.48);
+    bumper.rotation.x = -0.18;
+    group.add(bumper);
+
+    // L2 / R2 Adaptive Triggers
+    const trigger = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.18, 0.22), triggerMat);
+    trigger.position.set(side * 0.62, 0.04, -0.54);
+    trigger.rotation.x = -0.35;
+    group.add(trigger);
+  }
+
+  // Touchpad + glowing LED side rails
+  const touchpad = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.06, 0.46), isRed ? shellMat : coreMat);
+  touchpad.position.set(0, 0.21, -0.1);
+  group.add(touchpad);
+
+  for (const side of [-1, 1]) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.065, 0.46), ledMat);
+    bar.position.set(side * 0.39, 0.21, -0.1);
+    group.add(bar);
+  }
+
+  // USB-C port on rear top edge
+  const usbc = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, 0.05), metalMat);
+  usbc.position.set(0, 0.14, -0.48);
+  group.add(usbc);
+
+  // Dual Analog Sticks (stalk + concave thumb cap)
+  for (const side of [-1, 1]) {
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.17, 0.06, 24), coreMat);
+    base.position.set(side * 0.32, 0.2, 0.24);
+    group.add(base);
+
+    const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.14, 16), coreMat);
+    stalk.position.set(side * 0.32, 0.27, 0.24);
+    group.add(stalk);
+
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.05, 24), triggerMat);
+    cap.position.set(side * 0.32, 0.34, 0.24);
+    group.add(cap);
+  }
+
+  // Left D-Pad cross
+  const dpadH = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, 0.09), triggerMat);
+  dpadH.position.set(-0.62, 0.21, -0.02);
+  group.add(dpadH);
+  const dpadV = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 0.3), triggerMat);
+  dpadV.position.set(-0.62, 0.21, -0.02);
+  group.add(dpadV);
+
+  // Right 4 PlayStation Face Buttons (Triangle, Circle, Cross, Square)
+  const faceButtons = [
+    [0, -0.13, 0x10b981],
+    [0.13, 0, 0xf43f5e],
+    [0, 0.13, 0x06b6d4],
+    [-0.13, 0, 0xd946ef],
+  ];
+  for (const [bx, bz, col] of faceButtons) {
+    const btn = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.052, 0.052, 0.05, 20),
+      new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.45 })
+    );
+    btn.position.set(0.62 + bx, 0.21, -0.02 + bz);
+    group.add(btn);
+  }
+
+  // Rear Pro Paddles for DualSense Edge
+  if (isEdge) {
+    for (const side of [-1, 1]) {
+      const paddle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.32, 0.12), metalMat);
+      paddle.position.set(side * 0.48, -0.24, 0.32);
+      paddle.rotation.z = side * 0.28;
+      group.add(paddle);
+    }
+  }
+
+  group.rotation.x = 0.24;
+  return group;
+}
+
+/**
+ * True multi-part 3D Wireless Gaming Headset with dual arches & plush earcups.
+ */
+function buildHeadsetModel(accentHex) {
+  const group = new THREE.Group();
+  const whiteMat = new THREE.MeshPhysicalMaterial({ color: 0xf1f5f9, roughness: 0.3, clearcoat: 0.3 });
+  const padMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.72 });
+  const ledMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(accentHex),
+    emissive: new THREE.Color(accentHex),
+    emissiveIntensity: 1.25,
+  });
+
+  const outerArch = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.085, 18, 48, Math.PI), whiteMat);
+  outerArch.position.set(0, 0.16, 0);
+  group.add(outerArch);
+
+  const innerBand = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.04, 14, 42, Math.PI), padMat);
+  innerBand.position.set(0, 0.12, 0);
+  group.add(innerBand);
+
+  for (const side of [-1, 1]) {
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.34, 0.2, 32), padMat);
+    cup.rotation.z = Math.PI / 2;
+    cup.position.set(side * 0.78, -0.18, 0);
+    group.add(cup);
+
+    const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.08, 32), whiteMat);
+    shell.rotation.z = Math.PI / 2;
+    shell.position.set(side * 0.88, -0.18, 0);
+    group.add(shell);
+
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.02, 12, 32), ledMat);
+    ring.rotation.y = Math.PI / 2;
+    ring.position.set(side * 0.92, -0.18, 0);
+    group.add(ring);
+  }
+
+  return group;
+}
+
+function drawCoverCanvas(showcase, coverImg) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 680;
+  const ctx = canvas.getContext('2d');
+
+  // Dark esports case backdrop
+  const bg = ctx.createLinearGradient(0, 0, 0, 680);
+  bg.addColorStop(0, '#0f172a');
+  bg.addColorStop(1, '#050811');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 512, 680);
+
+  const isPs4 = (showcase?.platform || '').toUpperCase() === 'PS4';
+  // Official-style PS5 (white) or PS4 (blue) header strip
+  ctx.fillStyle = isPs4 ? '#0369a1' : '#f8fafc';
+  ctx.fillRect(0, 0, 512, 82);
+  ctx.fillStyle = isPs4 ? '#ffffff' : '#090d16';
+  ctx.font = 'bold 34px Inter, sans-serif';
+  ctx.fillText(isPs4 ? 'PS4' : 'PS5', 28, 54);
+  ctx.font = '600 16px monospace';
+  ctx.fillStyle = isPs4 ? '#bae6fd' : '#334155';
+  ctx.fillText('PLAYGRID EG VERIFIED', 260, 50);
+
+  if (coverImg) {
+    const areaX = 16;
+    const areaY = 98;
+    const areaW = 480;
+    const areaH = 470;
+    const imgAspect = coverImg.width / coverImg.height;
+    const boxAspect = areaW / areaH;
+    let drawW = areaW;
+    let drawH = areaH;
+    let drawX = areaX;
+    let drawY = areaY;
+
+    if (imgAspect > boxAspect) {
+      drawW = areaW;
+      drawH = areaW / imgAspect;
+      drawY = areaY + (areaH - drawH) / 2;
+    } else {
+      drawH = areaH;
+      drawW = areaH * imgAspect;
+      drawX = areaX + (areaW - drawW) / 2;
+    }
+
+    // Blurred backdrop inside artwork zone so landscape headers feel integrated
+    ctx.save();
+    ctx.globalAlpha = 0.28;
+    ctx.filter = 'blur(18px)';
+    ctx.drawImage(coverImg, areaX, areaY, areaW, areaH);
+    ctx.restore();
+
+    ctx.drawImage(coverImg, drawX, drawY, drawW, drawH);
+  }
+
+  // Lower title + PEGI strip
+  ctx.fillStyle = '#0b1120';
+  ctx.fillRect(0, 578, 512, 102);
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 22px Inter, sans-serif';
+  ctx.fillText((showcase?.product_title || 'PlayGrid Game').slice(0, 32), 24, 622);
+  ctx.fillStyle = '#22d3ee';
+  ctx.font = 'bold 16px monospace';
+  ctx.fillText(`PEGI ${showcase?.pegi_rating || '12+'} · REGION 2`, 24, 654);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createSpineTexture(showcase) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 680;
+  const ctx = canvas.getContext('2d');
+  const isPs4 = (showcase?.platform || '').toUpperCase() === 'PS4';
+  ctx.fillStyle = '#0b1120';
+  ctx.fillRect(0, 0, 128, 680);
+  ctx.fillStyle = isPs4 ? '#0369a1' : '#f8fafc';
+  ctx.fillRect(0, 0, 128, 82);
+  ctx.fillStyle = isPs4 ? '#ffffff' : '#090d16';
+  ctx.font = 'bold 30px sans-serif';
+  ctx.fillText(isPs4 ? 'PS4' : 'PS5', 34, 52);
+
+  ctx.save();
+  ctx.translate(74, 630);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = 'bold 24px Inter, sans-serif';
+  ctx.fillText((showcase?.product_title || 'PlayGrid Edition').slice(0, 34), 0, 0);
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createBackCoverTexture(showcase) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 680;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#090d16';
+  ctx.fillRect(0, 0, 512, 680);
+  ctx.strokeStyle = '#06b6d4';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(18, 18, 476, 644);
+
+  ctx.fillStyle = '#22d3ee';
+  ctx.font = 'bold 20px monospace';
+  ctx.fillText('PLAYGRID EG · VERIFIED EDITION', 40, 74);
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 26px Inter, sans-serif';
+  ctx.fillText((showcase?.product_title || 'Game Disc').slice(0, 28), 40, 130);
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '18px monospace';
+  ctx.fillText(`Platform: ${showcase?.platform || 'PS5'}`, 40, 210);
+  ctx.fillText(`Condition: ${showcase?.condition_grade || 'FACTORY_SEALED'}`, 40, 248);
+  ctx.fillText(`Rating: PEGI ${showcase?.pegi_rating || '12+'}`, 40, 286);
+  ctx.fillText('Region: Middle East / EU (Region-Free)', 40, 324);
+  ctx.fillText('Optical Scan: 0 Sector Read Errors', 40, 362);
+
+  // Barcode block
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(40, 520, 210, 90);
+  ctx.fillStyle = '#090d16';
+  for (let x = 52; x < 238; x += 6) {
+    ctx.fillRect(x, 532, x % 12 === 0 ? 4 : 2, 64);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * True 3D Blu-ray PlayStation Game Case with proper spine, translucent blue top rim,
+ * front cover sleeve, back cover sleeve, and metallic iridescent Blu-ray disc edge.
+ */
+function buildGameCaseModel(showcase) {
+  const group = new THREE.Group();
+  const isPs4 = (showcase?.platform || '').toUpperCase() === 'PS4';
+  const caseColor = isPs4 ? 0x0284c7 : 0x0369a1;
+
+  const plasticMat = new THREE.MeshPhysicalMaterial({
+    color: caseColor,
+    roughness: 0.22,
+    metalness: 0.08,
+    clearcoat: 0.85,
+    transparent: true,
+    opacity: 0.9,
+  });
+
+  const caseW = 1.34;
+  const caseH = 1.76;
+  const caseD = 0.16;
+
+  // Translucent blue outer keep-case shell
+  const outerShell = new THREE.Mesh(new THREE.BoxGeometry(caseW, caseH, caseD), plasticMat);
+  group.add(outerShell);
+
+  // Front sleeve, spine & back sleeve (BoxGeometry with distinct textures per face)
+  const frontMat = new THREE.MeshPhysicalMaterial({
+    map: drawCoverCanvas(showcase, null),
+    roughness: 0.24,
+    clearcoat: 0.65,
+  });
+  const backMat = new THREE.MeshPhysicalMaterial({
+    map: createBackCoverTexture(showcase),
+    roughness: 0.28,
+    clearcoat: 0.45,
+  });
+  const spineMat = new THREE.MeshStandardMaterial({
+    map: createSpineTexture(showcase),
+    roughness: 0.3,
+  });
+
+  // +x (right edge), -x (left spine), +y (top rim), -y (bottom rim), +z (front), -z (back)
+  const sleeve = new THREE.Mesh(
+    new THREE.BoxGeometry(caseW - 0.02, caseH - 0.05, caseD - 0.015),
+    [plasticMat, spineMat, plasticMat, plasticMat, frontMat, backMat]
+  );
+  group.add(sleeve);
+
+  // Metallic iridescent Blu-ray disc peeking cleanly from right side
+  const discGroup = new THREE.Group();
+  const discMat = new THREE.MeshPhysicalMaterial({
+    color: 0xe2e8f0,
+    metalness: 0.95,
+    roughness: 0.08,
+    iridescence: 1.0,
+    iridescenceIOR: 1.38,
+    clearcoat: 1.0,
+    side: THREE.DoubleSide,
+  });
+  const disc = new THREE.Mesh(new THREE.RingGeometry(0.14, 0.56, 48), discMat);
+  discGroup.add(disc);
+  const innerHub = new THREE.Mesh(
+    new THREE.RingGeometry(0.07, 0.14, 32),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+  );
+  discGroup.add(innerHub);
+  discGroup.position.set(0.46, -0.05, -0.02);
+  group.add(discGroup);
+
+  if (showcase?.image_url) {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const updatedTex = drawCoverCanvas(showcase, img);
+      if (frontMat.map) frontMat.map.dispose();
+      frontMat.map = updatedTex;
+      frontMat.needsUpdate = true;
+    };
+    img.src = showcase.image_url;
+  }
+
+  return group;
+}
+
+function buildCategory3DModel(showcase) {
+  const preset = showcase?.model_preset || 'dualsense';
+  const variant = showcase?.model_variant || 'standard';
+  const accent = showcase?.accent_hex || '#06b6d4';
+
+  if (preset === 'ps5_console') return buildPS5ConsoleModel(accent);
+  if (preset === 'ps4_console') return buildPS4ConsoleModel(accent);
+  if (preset === 'headset') return buildHeadsetModel(accent);
+  if (preset === 'game_case') return buildGameCaseModel(showcase);
+  return buildControllerModel(variant, accent);
+}
+
+const MODE_LABELS = {
+  BUY: { label: 'Buy Direct', cls: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' },
+  TRADE_IN: { label: 'Trade-In Eligible', cls: 'bg-cyan-500/15 border-cyan-500/40 text-cyan-300' },
+  RENT: { label: 'Verified Rental Ready', cls: 'bg-violet-500/15 border-violet-500/40 text-violet-300' },
+};
+
+/**
+ * Category-Aware 3D Product Showcase built with Three.js + OrbitControls + ResizeObserver.
+ * Renders multi-part 3D Console, Controller, Headset, or Blu-ray Game Case meshes
+ * alongside real multi-angle studio photos and product-specific inspection hotspots.
  */
 export default function Product3DViewer({ productId, fallbackPreset = 'dualsense' }) {
   const containerRef = useRef(null);
   const [showcase, setShowcase] = useState(null);
   const [activeHotspot, setActiveHotspot] = useState(null);
-  const [autoRotate, setAutoRotate] = useState(true);
+  const [autoRotate, setAutoRotate] = useState(false);
+  const [viewerTab, setViewerTab] = useState('3d');
+  const [activePhotoIdx, setActivePhotoIdx] = useState(0);
   const [webglError, setWebglError] = useState('');
   const [hotspotCoords, setHotspotCoords] = useState([]);
 
-  const autoRotateRef = useRef(true);
-  const sphericalRef = useRef({ theta: 0.58, phi: 1.12, radius: 4.2 });
-  const targetSphericalRef = useRef({ theta: 0.58, phi: 1.12, radius: 4.2 });
-  const draggingRef = useRef({ active: false, lastX: 0, lastY: 0 });
+  const controlsRef = useRef(null);
+  const cameraRef = useRef(null);
+  const targetOrbitRef = useRef(null);
   const hotspotsRef = useRef([]);
-
-  useEffect(() => {
-    autoRotateRef.current = autoRotate;
-  }, [autoRotate]);
 
   useEffect(() => {
     let active = true;
@@ -660,6 +663,8 @@ export default function Product3DViewer({ productId, fallbackPreset = 'dualsense
       .then((res) => {
         if (!active) return;
         setShowcase(res.data);
+        setActivePhotoIdx(0);
+        setViewerTab('3d');
         hotspotsRef.current = res.data.hotspots || [];
         if (res.data.hotspots?.length) {
           setActiveHotspot(res.data.hotspots[0]);
@@ -672,6 +677,7 @@ export default function Product3DViewer({ productId, fallbackPreset = 'dualsense
   }, [productId]);
 
   useEffect(() => {
+    if (viewerTab !== '3d') return;
     const container = containerRef.current;
     if (!container) return;
 
@@ -683,12 +689,12 @@ export default function Product3DViewer({ productId, fallbackPreset = 'dualsense
       return;
     }
 
-    const width = container.clientWidth || 560;
-    const height = container.clientHeight || 400;
+    const initW = container.clientWidth || 560;
+    const initH = container.clientHeight || 384;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(width, height);
+    renderer.setSize(initW, initH);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.12;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
@@ -696,97 +702,105 @@ export default function Product3DViewer({ productId, fallbackPreset = 'dualsense
     const envRT = createStudioEnvironment(renderer);
     scene.environment = envRT.texture;
 
-    const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
+    const camera = new THREE.PerspectiveCamera(40, initW / initH, 0.1, 100);
+    camera.position.set(1.4, 0.45, 3.45);
+    cameraRef.current = camera;
 
-    // Studio Lighting + Cyan/Violet Rim Lights
-    const ambient = new THREE.AmbientLight(0xffffff, 0.65);
-    scene.add(ambient);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.enablePan = false;
+    controls.minDistance = 2.75;
+    controls.maxDistance = 6.0;
+    controls.minPolarAngle = 0.45;
+    controls.maxPolarAngle = Math.PI - 0.35;
+    controls.autoRotate = autoRotate;
+    controls.autoRotateSpeed = 1.6;
+    controlsRef.current = controls;
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.65);
-    keyLight.position.set(4, 6, 5);
+    const onControlStart = () => {
+      targetOrbitRef.current = null;
+      setAutoRotate(false);
+    };
+    controls.addEventListener('start', onControlStart);
+
+    // Studio lighting
+    scene.add(new THREE.AmbientLight(0xffffff, 0.78));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.55);
+    keyLight.position.set(3.5, 5, 5);
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xcbd5e1, 0.7);
-    fillLight.position.set(-4, 2, 4);
+    const fillLight = new THREE.DirectionalLight(0xffffff, 0.95);
+    fillLight.position.set(-3.5, 3, -4);
     scene.add(fillLight);
 
-    const cyanRim = new THREE.PointLight(0x06b6d4, 5.0, 16);
-    cyanRim.position.set(-4, 2, -3);
+    const cyanRim = new THREE.PointLight(0x06b6d4, 4.0, 14);
+    cyanRim.position.set(-4, 1.5, 2.5);
     scene.add(cyanRim);
 
-    const violetRim = new THREE.PointLight(0x8b5cf6, 4.5, 16);
-    violetRim.position.set(4, -1, -3);
+    const violetRim = new THREE.PointLight(0x8b5cf6, 3.6, 14);
+    violetRim.position.set(4, -1, -2.5);
     scene.add(violetRim);
 
-    // Brushed obsidian turntable pedestal
-    const pedestalMat = new THREE.MeshPhysicalMaterial({
-      color: 0x090f1c,
-      roughness: 0.25,
-      metalness: 0.75,
-      clearcoat: 0.6,
-    });
-    const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(1.78, 1.9, 0.08, 64), pedestalMat);
-    pedestal.position.set(0, -1.24, 0);
+    // Pedestal disc
+    const pedestal = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.55, 1.68, 0.07, 64),
+      new THREE.MeshPhysicalMaterial({ color: 0x090f1c, roughness: 0.25, metalness: 0.78, clearcoat: 0.65 })
+    );
+    pedestal.position.set(0, -1.08, 0);
     scene.add(pedestal);
 
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.55 });
-    const ring = new THREE.Mesh(new THREE.RingGeometry(1.74, 1.79, 64), ringMat);
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(1.52, 1.56, 64),
+      new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+    );
     ring.rotation.x = -Math.PI / 2;
-    ring.position.set(0, -1.19, 0);
+    ring.position.set(0, -1.04, 0);
     scene.add(ring);
 
-    const preset = showcase?.model_preset || fallbackPreset;
-    const variant = showcase?.model_variant || 'standard';
-    const accent = showcase?.accent_hex || '#06b6d4';
-
-    let modelGroup;
-    if (preset === 'ps5_console') {
-      modelGroup = buildPs5ConsoleMesh(accent);
-    } else if (preset === 'ps4_console') {
-      modelGroup = buildPs4ProMesh(accent);
-    } else if (preset === 'headset') {
-      modelGroup = buildHeadsetMesh(accent);
-    } else if (preset === 'game_case') {
-      modelGroup = buildGameCaseMesh(showcase);
-    } else {
-      modelGroup = buildSculptedController(accent, variant);
-    }
+    const modelGroup = buildCategory3DModel(
+      showcase || { model_preset: fallbackPreset, accent_hex: '#06b6d4', image_url: '' }
+    );
     scene.add(modelGroup);
 
-    const handleResize = () => {
+    // Responsive ResizeObserver
+    const updateSize = () => {
       if (!container) return;
-      const w = container.clientWidth || 560;
-      const h = container.clientHeight || 400;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w > 0 && h > 0) {
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
     };
-    window.addEventListener('resize', handleResize);
+    const ro = new ResizeObserver(updateSize);
+    ro.observe(container);
 
     let rafId = 0;
     const projectedVec = new THREE.Vector3();
+    const curSpherical = new THREE.Spherical();
 
     const animate = () => {
       rafId = requestAnimationFrame(animate);
 
-      if (autoRotateRef.current && !draggingRef.current.active) {
-        targetSphericalRef.current.theta += 0.0055;
+      if (targetOrbitRef.current) {
+        const tgt = targetOrbitRef.current;
+        curSpherical.setFromVector3(camera.position);
+        curSpherical.theta += (tgt.theta - curSpherical.theta) * 0.12;
+        curSpherical.phi += (tgt.phi - curSpherical.phi) * 0.12;
+        curSpherical.radius += (tgt.radius - curSpherical.radius) * 0.12;
+        camera.position.setFromSpherical(curSpherical);
+        if (
+          Math.abs(tgt.theta - curSpherical.theta) < 0.01 &&
+          Math.abs(tgt.phi - curSpherical.phi) < 0.01 &&
+          Math.abs(tgt.radius - curSpherical.radius) < 0.02
+        ) {
+          targetOrbitRef.current = null;
+        }
       }
 
-      const cur = sphericalRef.current;
-      const tgt = targetSphericalRef.current;
-      cur.theta += (tgt.theta - cur.theta) * 0.12;
-      cur.phi += (tgt.phi - cur.phi) * 0.12;
-      cur.radius += (tgt.radius - cur.radius) * 0.12;
-
-      const sinPhi = Math.sin(cur.phi);
-      camera.position.set(
-        cur.radius * sinPhi * Math.sin(cur.theta),
-        cur.radius * Math.cos(cur.phi),
-        cur.radius * sinPhi * Math.cos(cur.theta)
-      );
-      camera.lookAt(0, 0, 0);
-
+      controls.update();
       renderer.render(scene, camera);
 
       const hsList = hotspotsRef.current;
@@ -796,8 +810,8 @@ export default function Product3DViewer({ productId, fallbackPreset = 'dualsense
           projectedVec.project(camera);
           return {
             id: hs.id,
-            xPct: ((projectedVec.x + 1) / 2) * 100,
-            yPct: ((-projectedVec.y + 1) / 2) * 100,
+            xPct: Math.max(8, Math.min(92, ((projectedVec.x + 1) / 2) * 100)),
+            yPct: Math.max(10, Math.min(86, ((-projectedVec.y + 1) / 2) * 100)),
             visible: projectedVec.z < 1,
           };
         });
@@ -808,7 +822,9 @@ export default function Product3DViewer({ productId, fallbackPreset = 'dualsense
 
     return () => {
       cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', handleResize);
+      ro.disconnect();
+      controls.removeEventListener('start', onControlStart);
+      controls.dispose();
       envRT.dispose();
       scene.traverse((obj) => {
         if (obj.geometry) obj.geometry.dispose();
@@ -816,47 +832,41 @@ export default function Product3DViewer({ productId, fallbackPreset = 'dualsense
           const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
           mats.forEach((m) => {
             if (m.map) m.map.dispose();
-            if (m.bumpMap) m.bumpMap.dispose();
             m.dispose();
           });
         }
       });
       renderer.dispose();
+      if (renderer.domElement.parentNode === container) {
+        container.removeChild(renderer.domElement);
+      }
     };
-  }, [showcase?.model_preset, showcase?.model_variant, showcase?.accent_hex, showcase?.image_url, fallbackPreset]);
+  }, [viewerTab, showcase?.product_id, showcase?.model_preset, showcase?.model_variant, showcase?.image_url, showcase?.accent_hex, fallbackPreset]);
 
-  const startDrag = (clientX, clientY) => {
-    draggingRef.current = { active: true, lastX: clientX, lastY: clientY };
-    setAutoRotate(false);
-  };
-
-  const moveDrag = (clientX, clientY) => {
-    if (!draggingRef.current.active) return;
-    const dx = clientX - draggingRef.current.lastX;
-    const dy = clientY - draggingRef.current.lastY;
-    draggingRef.current.lastX = clientX;
-    draggingRef.current.lastY = clientY;
-    targetSphericalRef.current.theta -= dx * 0.01;
-    targetSphericalRef.current.phi = Math.max(
-      0.35,
-      Math.min(Math.PI - 0.35, targetSphericalRef.current.phi - dy * 0.008)
-    );
-  };
-
-  const endDrag = () => {
-    draggingRef.current.active = false;
-  };
+  useEffect(() => {
+    if (controlsRef.current) {
+      controlsRef.current.autoRotate = autoRotate;
+    }
+  }, [autoRotate]);
 
   const adjustZoom = (delta) => {
-    targetSphericalRef.current.radius = Math.max(
-      2.6,
-      Math.min(6.6, targetSphericalRef.current.radius + delta)
-    );
+    const cam = cameraRef.current;
+    if (!cam) return;
+    targetOrbitRef.current = null;
+    const s = new THREE.Spherical().setFromVector3(cam.position);
+    s.radius = Math.max(2.75, Math.min(6.0, s.radius + delta));
+    cam.position.setFromSpherical(s);
+    controlsRef.current?.update();
   };
 
   const applyCameraTarget = (theta, phi, radius) => {
+    setViewerTab('3d');
     setAutoRotate(false);
-    targetSphericalRef.current = { theta, phi, radius };
+    targetOrbitRef.current = {
+      theta,
+      phi: Math.max(0.45, Math.min(Math.PI - 0.35, phi)),
+      radius: Math.max(2.75, Math.min(6.0, radius)),
+    };
   };
 
   const focusHotspot = (hs) => {
@@ -864,108 +874,196 @@ export default function Product3DViewer({ productId, fallbackPreset = 'dualsense
     applyCameraTarget(hs.camera_theta, hs.camera_phi, hs.camera_radius);
   };
 
+  const angles = showcase?.inspection_angles || [];
+  const activeAngle = angles[activePhotoIdx] || angles[0];
+  const isGame = showcase?.model_preset === 'game_case';
+
   return (
-    <div className="rounded-2xl bg-[#090d16] border border-cyan-500/30 overflow-hidden shadow-2xl space-y-0">
+    <div className="rounded-2xl bg-[#090d16] border border-cyan-500/35 overflow-hidden shadow-2xl">
       {/* Top Toolbar */}
       <div className="px-4 py-2.5 bg-[#111827] border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-mono text-cyan-300">
-          <Box className="w-4 h-4 text-cyan-400" />
-          <span>360° Studio PBR Hardware Showcase</span>
-        </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setAutoRotate((r) => !r)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-200"
+            onClick={() => setViewerTab('3d')}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border transition-colors ${
+              viewerTab === '3d'
+                ? 'bg-cyan-500/15 border-cyan-500/50 text-cyan-300'
+                : 'bg-[#090d16] border-slate-800 text-slate-400 hover:text-white'
+            }`}
           >
-            {autoRotate ? <Pause className="w-3 h-3 text-cyan-400" /> : <Play className="w-3 h-3 text-emerald-400" />}
-            {autoRotate ? 'Auto-Rotate' : 'Paused'}
+            <Box className="w-3.5 h-3.5" />
+            3D Interactive Model
           </button>
-          <button
-            type="button"
-            onClick={() => adjustZoom(-0.5)}
-            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
-            aria-label="Zoom in"
-          >
-            <ZoomIn className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => adjustZoom(0.5)}
-            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
-            aria-label="Zoom out"
-          >
-            <ZoomOut className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setAutoRotate(true);
-              targetSphericalRef.current = { theta: 0.58, phi: 1.12, radius: 4.2 };
-            }}
-            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
-            aria-label="Reset camera"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </div>
-
-      {/* Interactive WebGL Stage + Projected Hotspot Pins */}
-      <div
-        className="relative w-full h-80 sm:h-96 bg-[radial-gradient(circle_at_center,_rgba(6,182,212,0.14)_0%,_rgba(9,13,22,1)_72%)] cursor-grab active:cursor-grabbing select-none overflow-hidden"
-        onMouseDown={(e) => startDrag(e.clientX, e.clientY)}
-        onMouseMove={(e) => moveDrag(e.clientX, e.clientY)}
-        onMouseUp={endDrag}
-        onMouseLeave={endDrag}
-        onTouchStart={(e) => e.touches[0] && startDrag(e.touches[0].clientX, e.touches[0].clientY)}
-        onTouchMove={(e) => e.touches[0] && moveDrag(e.touches[0].clientX, e.touches[0].clientY)}
-        onTouchEnd={endDrag}
-        onWheel={(e) => adjustZoom(e.deltaY > 0 ? 0.35 : -0.35)}
-      >
-        {webglError ? (
-          <div className="w-full h-full flex items-center justify-center text-xs text-slate-400 px-6 text-center">
-            {webglError}
-          </div>
-        ) : (
-          <div ref={containerRef} className="w-full h-full" />
-        )}
-
-        {/* Clickable 3D Hotspots */}
-        {(showcase?.hotspots || []).map((hs, idx) => {
-          const coord = hotspotCoords.find((c) => c.id === hs.id);
-          if (!coord || !coord.visible) return null;
-          const isActive = activeHotspot?.id === hs.id;
-          return (
+          {angles.length > 0 && (
             <button
-              key={hs.id}
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                focusHotspot(hs);
-              }}
-              style={{ left: `${coord.xPct}%`, top: `${coord.yPct}%` }}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 z-10 inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[10px] font-mono font-bold border backdrop-blur-md transition-all ${
-                isActive
-                  ? 'bg-cyan-500 text-slate-950 border-white shadow-[0_0_16px_rgba(6,182,212,0.9)] scale-110'
-                  : 'bg-[#090d16]/85 text-cyan-200 border-cyan-500/60 hover:border-white'
+              onClick={() => setViewerTab('photos')}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border transition-colors ${
+                viewerTab === 'photos'
+                  ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300'
+                  : 'bg-[#090d16] border-slate-800 text-slate-400 hover:text-white'
               }`}
             >
-              <span className="w-4 h-4 rounded-full bg-black/30 flex items-center justify-center text-[9px]">
-                {idx + 1}
-              </span>
-              <span className="hidden sm:inline">{hs.title}</span>
+              <Camera className="w-3.5 h-3.5" />
+              Real Angles ({angles.length})
             </button>
-          );
-        })}
+          )}
+        </div>
 
-        <span className="absolute bottom-2.5 left-3 text-[10px] font-mono text-slate-400 pointer-events-none">
-          Drag to orbit 360° · Scroll to zoom · Click numbered pins to inspect
-        </span>
+        {viewerTab === '3d' && (
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setAutoRotate((r) => !r)}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-200"
+            >
+              {autoRotate ? <Pause className="w-3 h-3 text-cyan-400" /> : <Play className="w-3 h-3 text-emerald-400" />}
+              {autoRotate ? 'Spinning' : 'Auto-Orbit'}
+            </button>
+            <button
+              type="button"
+              onClick={() => adjustZoom(-0.45)}
+              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+              aria-label="Zoom in"
+            >
+              <ZoomIn className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => adjustZoom(0.45)}
+              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+              aria-label="Zoom out"
+            >
+              <ZoomOut className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => applyCameraTarget(0.42, 1.38, 3.65)}
+              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+              aria-label="Reset camera"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* Camera Presets + Active Hotspot Inspection Card */}
+      {/* Stage Area */}
+      {viewerTab === '3d' ? (
+        <div
+          key="stage-3d"
+          className="relative w-full h-80 sm:h-96 bg-[radial-gradient(circle_at_center,_rgba(6,182,212,0.12)_0%,_rgba(9,13,22,1)_72%)] select-none overflow-hidden"
+        >
+          {webglError ? (
+            <div className="w-full h-full flex items-center justify-center text-xs text-slate-400 px-6 text-center">
+              {webglError}
+            </div>
+          ) : (
+            <div ref={containerRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
+          )}
+
+          {(showcase?.hotspots || []).map((hs, idx) => {
+            const coord = hotspotCoords.find((c) => c.id === hs.id);
+            if (!coord || !coord.visible) return null;
+            const isActive = activeHotspot?.id === hs.id;
+            return (
+              <button
+                key={hs.id}
+                type="button"
+                title={hs.title}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  focusHotspot(hs);
+                }}
+                style={{ left: `${coord.xPct}%`, top: `${coord.yPct}%` }}
+                className={`absolute -translate-x-1/2 -translate-y-1/2 z-10 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border backdrop-blur-md transition-all whitespace-nowrap ${
+                  isActive
+                    ? 'bg-cyan-500 text-slate-950 border-white shadow-[0_0_16px_rgba(6,182,212,0.9)] scale-105'
+                    : 'bg-[#090d16]/85 text-cyan-200 border-cyan-500/60 hover:border-white'
+                }`}
+              >
+                <span className="w-3.5 h-3.5 rounded-full bg-black/30 flex items-center justify-center text-[9px]">
+                  {idx + 1}
+                </span>
+                <span className="hidden sm:inline">{hs.badge}</span>
+              </button>
+            );
+          })}
+
+          <span className="absolute bottom-2.5 left-3 px-2.5 py-1 rounded-md bg-[#090d16]/85 border border-slate-800/80 text-[10px] font-mono text-slate-300 pointer-events-none">
+            {isGame
+              ? 'Drag 360° (Front Cover ↔ Spine & Back) · Scroll to zoom · Click pins to inspect'
+              : 'Drag 360° (Front ↔ Rear Ports) · Scroll to zoom · Click pins to inspect'}
+          </span>
+        </div>
+      ) : (
+        <div key="stage-photos" className="p-4 bg-[#090d16] space-y-3">
+          {activeAngle && (
+            <div className="relative rounded-xl overflow-hidden border border-slate-800 bg-slate-950 aspect-[4/3] w-full">
+              <img
+                src={activeAngle.image_url}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-20 scale-110 pointer-events-none"
+              />
+              <div className="absolute inset-0 z-10 flex items-center justify-center p-4 pb-16">
+                <img
+                  src={activeAngle.image_url}
+                  alt={activeAngle.label}
+                  className="max-w-full max-h-full object-contain rounded-lg shadow-2xl"
+                />
+              </div>
+              <span className="z-20 absolute bottom-3 left-3 right-3 px-3 py-2 rounded-xl bg-black/85 backdrop-blur-md border border-slate-700 text-xs text-slate-200">
+                <strong className="text-cyan-300">{activeAngle.label}:</strong> {activeAngle.caption}
+              </span>
+            </div>
+          )}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {angles.map((ang, idx) => (
+              <button
+                key={ang.id}
+                type="button"
+                onClick={() => setActivePhotoIdx(idx)}
+                className={`p-2 rounded-xl border text-left transition-all flex items-center gap-2 ${
+                  activePhotoIdx === idx
+                    ? 'bg-cyan-500/15 border-cyan-500/60 text-white'
+                    : 'bg-[#111827] border-slate-800 text-slate-400 hover:text-white'
+                }`}
+              >
+                <img src={ang.image_url} alt={ang.label} className="w-10 h-10 rounded-lg object-contain bg-slate-950 shrink-0" />
+                <span className="text-[11px] font-semibold line-clamp-2">{ang.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Seller Authenticity Strip + Camera Presets + Category-Specific Hotspots */}
       <div className="p-4 bg-[#111827] border-t border-slate-800 space-y-3">
+        {showcase && (
+          <div className="p-3 rounded-xl bg-[#090d16] border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-slate-300">
+              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+              {showcase.seller_hub}
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {(showcase.listing_modes || []).map((mode) => {
+                const cfg = MODE_LABELS[mode] || { label: mode, cls: 'bg-slate-800 text-slate-300 border-slate-700' };
+                return (
+                  <span
+                    key={mode}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border ${cfg.cls}`}
+                  >
+                    <CheckCircle2 className="w-3 h-3" />
+                    {cfg.label}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[11px] font-mono text-slate-400">Angles:</span>
           {(showcase?.camera_presets || []).map((preset) => (
@@ -980,7 +1078,6 @@ export default function Product3DViewer({ productId, fallbackPreset = 'dualsense
           ))}
         </div>
 
-        {/* Hotspot quick-pills */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {(showcase?.hotspots || []).map((hs, idx) => {
             const isActive = activeHotspot?.id === hs.id;
@@ -989,14 +1086,14 @@ export default function Product3DViewer({ productId, fallbackPreset = 'dualsense
                 key={hs.id}
                 type="button"
                 onClick={() => focusHotspot(hs)}
-                className={`p-2 rounded-xl border text-left transition-all ${
+                className={`p-2.5 rounded-xl border text-left transition-all ${
                   isActive
                     ? 'bg-cyan-500/15 border-cyan-500/60 text-white'
                     : 'bg-[#090d16] border-slate-800 text-slate-300 hover:border-slate-700'
                 }`}
               >
-                <span className="text-[10px] font-mono text-cyan-400 block">0{idx + 1} · {hs.badge}</span>
-                <span className="text-xs font-bold line-clamp-1">{hs.title}</span>
+                <span className="text-[10px] font-mono text-cyan-400 block truncate">0{idx + 1} · {hs.badge}</span>
+                <span className="text-xs font-bold leading-snug line-clamp-2 mt-0.5 block">{hs.title}</span>
               </button>
             );
           })}
@@ -1005,7 +1102,7 @@ export default function Product3DViewer({ productId, fallbackPreset = 'dualsense
         {activeHotspot && (
           <div className="p-3.5 rounded-xl bg-[#090d16] border border-cyan-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-1">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Crosshair className="w-4 h-4 text-cyan-400 shrink-0" />
                 <h3 className="text-xs font-bold text-white">{activeHotspot.title}</h3>
                 <span className="px-2 py-0.5 rounded bg-violet-500/15 border border-violet-500/40 text-[10px] font-mono text-violet-300">
