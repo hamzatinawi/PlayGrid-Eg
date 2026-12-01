@@ -1,53 +1,48 @@
 # Role 2 — Storefront & Discovery Guide (PlayGrid EG v2)
 
-Welcome to the **Storefront & Discovery** user and developer guide for **PlayGrid EG (v2)**, maintained by **Muhammed** for the **Wednesday, December 2, 2026** milestone.
+Maintained by **Muhammed** for the **Wednesday, December 2, 2026** demo.
 
 ---
 
-## 1. Quick Start (Local Windows PowerShell)
+## 1. Local Startup
 
 ```powershell
-# Terminal 1 — Backend API
+# Terminal 1 — Backend (Port 8000)
 cd backend
 .\venv\Scripts\python.exe seed.py
 .\venv\Scripts\python.exe seed_role2.py
 .\venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
 
-# Terminal 2 — Frontend SPA
+# Terminal 2 — Frontend (Port 5173)
 cd frontend
 npm run dev
 ```
 
-Open `http://localhost:5173/store` in your browser. All API calls automatically route through `import.meta.env.VITE_API_BASE_URL || "/api"` (proxied by Vite to port `8000`).
+Open `http://localhost:5173/store`. Frontend requests route through `/api` via Vite's dev proxy.
 
 ---
 
-## 2. Key Storefront Capabilities
+## 2. Features Ready for Demo
 
-### Bilingual Smart Discovery (`/store`)
-- **Arabic & English Multi-Keyword Search:** Search naturally using Egyptian gaming terms such as `"فيفا ps5"`, `"دراع مفحوص"`, `"بلايستيشن مستعمل"`, `"تعاوني"`, or English queries like `"DualSense Edge"` and `"Elden Ring"`.
-- **Condition & Provenance Filtering:** Switch between **Factory Sealed (New)** and **Verified Pre-Owned** hardware.
-- **Live Hardware Trust Badges:** Pre-owned consoles and controllers display live **Serial Vault Clean** (`GET /api/vault/public/check/{serial}`) and **Gamepad Lab: 0% Drift** (`GET /api/gamepad/certificates/{cert_code}`) badges with one-click deep links to `/vault/check` and `/verify-cert/:code`.
-- **Featured Pre-Owned Demo Codes:**
-  - `DS5-EG-2025-00010` + `PG-CERT-ZERO01` → DualSense Cosmic Red (`0.0%` drift, Grade A)
-  - `DS5-EG-2025-77301` + `PG-CERT-DEMO01` → DualSense Edge Wireless Pro (Grade A)
-  - `PS5-EG-2025-88412` → PlayStation 5 Slim 1TB (Verified Clean + Maintenance Event)
-- **2-Product Compare, Wishlist & Verified Reviews:** Select any two items to open the side-by-side specification comparison modal, save favorites to your account wishlist, and submit reviews (`VERIFIED PURCHASE` badge granted automatically when backed by an order).
+### Smart Bilingual Catalog (`/store`)
+- **Arabic & English Search:** Supports Egyptian gaming queries like `"فيفا ps5"`, `"دراع مفحوص"`, `"بلايستيشن مستعمل"`, `"تعاوني"`, as well as English titles.
+- **Clean Artwork Framing:** Every card shows full game box art or hardware silhouettes (`object-contain` + dark vignette) with `NEW SEALED` / `PRE-OWNED`, platform, and PEGI badges placed cleanly in a top header bar above the image.
+- **Live Trust Badges:** Pre-owned hardware pulls live Serial Vault (`CLEAN` / `FLAGGED_STOLEN`) and Gamepad Lab (`0.0%` drift, `Grade A`) status with links to `/vault/check` and `/verify-cert/:code`.
+- **Compare, Wishlist & Reviews:** Pick any 2 items for side-by-side comparison, save favorites to your wishlist, and post reviews.
 
-### Interactive 360° Three.js Showcase (`/store/:productId`)
-- Powered by **vanilla Three.js** (`Product3DViewer.jsx`) with studio key + cyan/violet rim lighting—works **100% offline** with zero external `.glb` model dependencies.
-- Drag to rotate 360°, scroll or click zoom buttons, toggle auto-rotate, or snap between camera presets (**Hero 3/4**, **Front**, **Top**, **Rear / Triggers**).
-- Click any of the **4 3D Hotspots** (**Adaptive Triggers**, **Hall-Effect Stick Telemetry**, **Thermal Cooling**, **Chassis Grade**) to smoothly focus the camera and inspect live hardware diagnostics.
+### 3D Product Viewer & Multi-Angle Inspector (`/store/:productId`)
+- Uses **Three.js + `OrbitControls`** with `ResizeObserver` and clamped zoom bounds (`minDistance: 2.75`, `maxDistance: 6.0`)—100% offline.
+- Renders category-specific 3D models:
+  - **Consoles (`PS5 Slim`, `PS4 Pro`):** Split faceplates, LED light channels, stand, and rear HDMI/LAN/USB/AC port block.
+  - **Controllers (`DualSense` variants):** Contoured palm grips, analog sticks, D-pad, face buttons, L1/R1/L2/R2 triggers, and touchpad lightbar.
+  - **Games:** 3D translucent Blu-ray keep-case with front cover sleeve, titled spine, back sleeve, and peeking metallic disc.
+  - **Headsets:** Dual-band arch and cushioned earcups.
+- Includes **4 category-appropriate hotspots** (game disc/region/box checks on games, thermal/ports/SSD/chassis on consoles, stick drift/triggers/battery/shell on controllers) plus a **Real Angles** tab showing front and rear hardware photos.
 
 ### Squad Split-Cost Bundles (`/squad-bundles`)
-- Combine Co-Op games, DualSense controllers, and Pulse 3D headsets for **2, 3, or 4 players**:
-  - **2 Players:** `8% OFF`
-  - **3 Players:** `12% OFF`
-  - **4 Players:** `15% OFF`
-- Generates a persistent shareable link (`/squad-bundles/PG-SQD-XXXXXX`) with one-click copy and live friend slot claiming (`OPEN` → `SQUAD READY`).
-- Seeded Demo Squad: `/squad-bundles/PG-SQD-DEMO01`
+- Combine games, controllers, and headsets for 2 (`8% off`), 3 (`12% off`), or 4 (`15% off`) players.
+- Generates a shareable link (`/squad-bundles/PG-SQD-XXXXXX`) with live friend slot claiming (demo bundle: `/squad-bundles/PG-SQD-DEMO01`).
 
 ### Instant Trade-In Calculator (`/trade-in` & Product Detail)
-- Select your old **Console**, **Controller**, or **Game Disc** + condition grade (`MINT`, `GOOD`, `FAIR`).
-- Optionally enter a **Gamepad Lab Certificate ID** (try `PG-CERT-DEMO01` or `PG-CERT-ZERO01`) to pull live stick drift and trigger telemetry and unlock up to a **+15% Grade A bonus**.
-- Displays transparent EGP math (`New Item Price - Trade-In Credit = Net Cash Payable`) and applies the credit directly into your cart/checkout state.
+- Pick an old console, controller, or game disc + condition (`MINT`, `GOOD`, `FAIR`) and optionally attach a Gamepad Lab cert (`PG-CERT-DEMO01` or `PG-CERT-ZERO01`) for up to `+15%` Grade A credit.
+- Blocks stolen serials automatically and saves trade-in credit toward checkout.
