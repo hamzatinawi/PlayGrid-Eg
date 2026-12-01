@@ -60,8 +60,8 @@ export function KpiCard({ label, value, hint, icon: Icon, tone = 'cyan' }) {
       )}
       <div className="min-w-0">
         <p className="text-[11px] font-mono uppercase tracking-wider text-slate-400 truncate">{label}</p>
-        <p className="text-xl font-extrabold text-white mt-0.5 truncate">{value}</p>
-        {hint && <p className="text-[11px] text-slate-500 mt-0.5 truncate">{hint}</p>}
+        <p className="text-xl font-extrabold text-white mt-0.5 truncate" title={String(value)}>{value}</p>
+        {hint && <p className="text-[11px] text-slate-500 mt-0.5 truncate" title={String(hint)}>{hint}</p>}
       </div>
     </div>
   );

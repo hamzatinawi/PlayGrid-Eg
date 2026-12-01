@@ -42,6 +42,9 @@ import {
 const WINDOWS = [7, 30, 90];
 const shortDate = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
 
+const prettyLabel = (v) =>
+  v === 'COD' ? v : String(v).toLowerCase().replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+
 function HorizontalBars({ data, dataKey, name, color, formatter }) {
   if (!data?.length) return <EmptyState>No sales in this window yet.</EmptyState>;
   return (
@@ -49,8 +52,8 @@ function HorizontalBars({ data, dataKey, name, color, formatter }) {
       <BarChart data={data} layout="vertical" margin={{ top: 0, right: 16, bottom: 0, left: 8 }} barCategoryGap={8}>
         <CartesianGrid horizontal={false} stroke={CHART.grid} />
         <XAxis type="number" tickFormatter={formatCompactEGP} stroke={CHART.axis} fontSize={11} tickLine={false} />
-        <YAxis type="category" dataKey="name" width={110} stroke={CHART.axis} fontSize={11} tickLine={false} />
-        <Tooltip cursor={{ fill: 'rgba(148,163,184,0.08)' }} content={<ChartTooltip valueFormatter={formatter} />} />
+        <YAxis type="category" dataKey="name" width={110} stroke={CHART.axis} fontSize={11} tickLine={false} tickFormatter={prettyLabel} />
+        <Tooltip cursor={{ fill: 'rgba(148,163,184,0.08)' }} content={<ChartTooltip valueFormatter={formatter} labelFormatter={prettyLabel} />} />
         <Bar dataKey={dataKey} name={name} fill={color} radius={[0, 4, 4, 0]} maxBarSize={22} />
       </BarChart>
     </ResponsiveContainer>
@@ -120,7 +123,7 @@ export default function OverviewTab() {
         <KpiCard icon={ShoppingBag} label="Orders" value={overview.order_count} hint={`${overview.units_sold} units sold`} tone="violet" />
         <KpiCard icon={BarChart3} label="Avg order value" value={formatEGP(overview.avg_order_value_egp)} />
         <KpiCard icon={Users} label="Customers" value={overview.unique_customers} hint={`${formatPct(overview.repeat_customer_rate)} repeat`} tone="violet" />
-        <KpiCard icon={Repeat} label="Return rate" value={formatPct(overview.return_rate)} hint={`${overview.pending_returns} pending`} tone="amber" />
+        <KpiCard icon={Repeat} label="Return rate" value={formatPct(overview.return_rate)} hint="returns ÷ orders" tone="amber" />
         <KpiCard icon={Undo2} label="Pending returns" value={overview.pending_returns} tone="amber" />
         <KpiCard icon={AlertTriangle} label="Low-stock SKUs" value={overview.low_stock_count} hint="≤ 5 units" tone="rose" />
         <KpiCard icon={Radar} label="Search gaps" value={overview.open_search_gaps} hint="zero-result queries" tone="emerald" />
