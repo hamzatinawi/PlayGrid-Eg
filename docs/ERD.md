@@ -24,15 +24,22 @@ erDiagram
     USERS ||--o{ SWAP_LISTINGS : "lists"
     USERS ||--o{ SQUAD_CHECKOUTS : "hosts"
     USERS ||--o{ SQUAD_CONTRIBUTIONS : "contributes"
+    USERS ||--o{ SQUAD_BUNDLES : "hosts_bundle"
+    USERS ||--o{ SQUAD_BUNDLE_SLOTS : "claims_slot"
+    USERS ||--o{ TRADE_IN_QUOTES : "requests_quote"
 
     CONSOLE_VAULT_DEVICES ||--o{ VAULT_EVENTS : "records_hash_chain"
     CONSOLE_VAULT_DEVICES ||--o{ OWNERSHIP_TRANSFER_OTPS : "authorizes_transfer"
     CONSOLE_VAULT_DEVICES ||--o{ GAMEPAD_CERTIFICATES : "links_hardware"
 
+    PRODUCTS ||--o| PRODUCT_TRUST_PROFILES : "verified_by"
     PRODUCTS ||--o{ WISHLISTS : "wishlisted_in"
     PRODUCTS ||--o{ REVIEWS : "reviewed_in"
     PRODUCTS ||--o{ CART_ITEMS : "added_to"
     PRODUCTS ||--o{ ORDER_ITEMS : "ordered_in"
+    PRODUCTS ||--o{ TRADE_IN_QUOTES : "applied_toward"
+
+    SQUAD_BUNDLES ||--o{ SQUAD_BUNDLE_SLOTS : "splits_into"
 
     ORDERS ||--o{ ORDER_ITEMS : "contains"
     ORDERS ||--o{ ORDER_STATUS_HISTORY : "tracks"
@@ -280,6 +287,68 @@ erDiagram
         string payment_status
         datetime created_at
     }
+
+    PRODUCT_TRUST_PROFILES {
+        int id PK
+        int product_id FK
+        string condition "NEW | VERIFIED_PRE_OWNED"
+        string condition_grade "FACTORY_SEALED | MINT | GOOD"
+        string linked_serial_number
+        string linked_cert_code
+        string arabic_keywords
+        int warranty_months
+        text inspection_summary
+        datetime created_at
+    }
+
+    SQUAD_BUNDLES {
+        int id PK
+        string share_code UK
+        string title
+        int host_user_id FK
+        string host_name
+        int squad_size
+        float discount_pct
+        float subtotal_egp
+        float discount_egp
+        float total_egp
+        float per_player_egp
+        text items_json
+        string status "OPEN | READY"
+        datetime created_at
+    }
+
+    SQUAD_BUNDLE_SLOTS {
+        int id PK
+        int bundle_id FK
+        int slot_number
+        int claimed_by_user_id FK
+        string claimer_name
+        float share_egp
+        string status "OPEN | CLAIMED"
+        datetime claimed_at
+    }
+
+    TRADE_IN_QUOTES {
+        int id PK
+        string quote_code UK
+        int user_id FK
+        int target_product_id FK
+        string device_category "CONSOLE | CONTROLLER | GAME_DISC"
+        string device_model
+        string condition_grade "MINT | GOOD | FAIR"
+        string cert_code
+        string cert_health_grade
+        float cert_max_drift_pct
+        float base_value_egp
+        float condition_multiplier
+        float cert_bonus_multiplier
+        float trade_in_value_egp
+        float target_price_egp
+        float net_payable_egp
+        string status "QUOTED"
+        datetime created_at
+    }
 ```
 
 ---
@@ -291,8 +360,11 @@ erDiagram
 | `user.py` | `users`, `audit_logs` | **Role 1 — Integration, Security & Hardware** (Implemented) |
 | `vault.py` | `console_vault_devices`, `vault_events`, `ownership_transfer_otps` | **Role 1 — Integration, Security & Hardware** (Implemented) |
 | `gamepad.py` | `gamepad_certificates` | **Role 1 — Integration, Security & Hardware** (Implemented) |
-| `commerce.py` | `products`, `wishlists`, `reviews`, `cart_items`, `coupons`, `orders`, `order_items`, `order_status_history`, `return_requests`, `search_gaps`, `recommendation_logs` | **Roles 2, 3 & 4** (Tables pre-provisioned; `products` & `coupons` seeded) |
-| `advanced.py` | `swap_listings`, `swap_cycles`, `squad_checkouts`, `squad_contributions` | **Role 1 — Post-Wednesday Sprint (Graph Swap)** |
+| `storefront.py` | `product_trust_profiles` | **Role 2 — Storefront & Discovery** (Implemented on `dev`) |
+| `squad_bundles.py` | `squad_bundles`, `squad_bundle_slots` | **Role 2 — Storefront & Discovery** (Implemented on `dev`) |
+| `trade_in.py` | `trade_in_quotes` | **Role 2 — Storefront & Discovery** (Implemented on `dev`) |
+| `commerce.py` | `products`, `wishlists`, `reviews`, `cart_items`, `coupons`, `orders`, `order_items`, `order_status_history`, `return_requests`, `search_gaps`, `recommendation_logs` | **Role 2** (`products`, `wishlists`, `reviews`, `search_gaps` active on `dev`) · **Roles 3 & 4** (`cart_items`, `coupons`, `orders`, `return_requests`, `recommendation_logs` pre-provisioned & pending) |
+| `advanced.py` | `swap_listings`, `swap_cycles`, `squad_checkouts`, `squad_contributions` | **Role 1 — Post-Wednesday Sprint (Graph Swap R&D)** |
 
 ---
 

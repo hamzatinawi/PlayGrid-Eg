@@ -83,5 +83,19 @@ Vite runs with `host: true`, `allowedHosts: true`, and proxies all `/api` reques
 |---|---|---|
 | **Hamza** | Role 1 — Lead, Auth/RBAC, Audit Logs, Serial Vault & Gamepad Lab | Done (18 tests passing) |
 | **Muhammed** | Role 2 — Storefront Catalog, True 3D Viewer, Squad Bundles & Trade-In | Done (9 tests passing) |
-| **Lotfi** | Role 3 — Cart, Checkout Flow, Order Timeline, Coupons & PDF Invoice | In progress for Dec 2 demo |
-| **Hazem** | Role 4 — Admin BI Charts, Low-Stock Alerts, Orders/Returns & Search Gaps | In progress for Dec 2 demo |
+| **Lotfi** | Role 3 — Cart, Checkout Flow, Order Timeline, Coupons & PDF Invoice | Pending completion |
+| **Hazem** | Role 4 — Admin BI Charts, Low-Stock Alerts, Orders/Returns & Search Gaps | Pending completion |
+
+---
+
+## Documentation Index
+
+| Document | Purpose |
+|---|---|
+| [`docs/MARKET_STUDY_AND_FEATURE_ANALYSIS.md`](docs/MARKET_STUDY_AND_FEATURE_ANALYSIS.md) | Market research, competitive gap analysis, EGP catalog/data analysis & MoSCoW feature selection |
+| [`docs/ERD.md`](docs/ERD.md) | Complete Entity Relationship Diagram & SQLAlchemy domain ownership |
+| [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md) | Unified REST API contract (Role 1 & Role 2 live endpoints + Role 3 & Role 4 reserved specs) |
+| [`docs/ROLE2_STOREFRONT.md`](docs/ROLE2_STOREFRONT.md) | Role 2 Storefront, 3D Showcase, Squad Bundles & Trade-In specification |
+| [`docs/MEMBER4_SECURITY_AND_QA_REPORT.md`](docs/MEMBER4_SECURITY_AND_QA_REPORT.md) | Security architecture, 18 Role 1 QA test cases & live demo runbook |
+| [`docs/PROJECT_BOARD_AND_ISSUES.md`](docs/PROJECT_BOARD_AND_ISSUES.md) | Sprint backlog, completed milestones, pending Role 3/4 tickets & known notes |
+| [`docs/GRAPH_SWAP_DESIGN.md`](docs/GRAPH_SWAP_DESIGN.md) | Phase 3 R&D specification for multi-way disc exchange (`2 <= k <= 4` cycles) |

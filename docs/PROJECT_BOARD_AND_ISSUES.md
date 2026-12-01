@@ -4,27 +4,23 @@ This document tracks the **company-style Agile/Scrum engineering board** for Pla
 
 ---
 
-## 1. Sprint 1 — Completed Foundation & Role 1 Live Deliverables (`✅ DONE`)
+## 1. Completed Milestones — Role 1 & Role 2 (`✅ Merged to dev`)
 
 | Ticket | Owner | Deliverable | Status |
 |---|---|---|---|
-| **PG-101** | Role 1 | Modular repo architecture, `.gitignore`, `CONTRIBUTING.md`, `ERD.md`, `API_CONTRACT.md` | ✅ Merged to `main` & `dev` |
-| **PG-102** | Role 1 | Direct `bcrypt` + `PyJWT` auth, granular RBAC (`super_admin`, `inventory_manager`, `customer`), Enterprise Audit Trail + CSV export | ✅ Verified (`TC-01`..`TC-06`) |
-| **PG-103** | Role 1 | Anti-Theft Console Serial Vault, deterministic global `SHA-256` hash-chain, 6-digit OTP transfers, live raw-SQL Tamper & Restore Lab | ✅ Verified (`TC-07`..`TC-15`) |
-| **PG-104** | Role 1 | Live Gamepad Hardware Diagnostics Lab (`Web Gamepad API`, DualSense SVG, 3s stick drift radar, Simulation Mode, Grade A–FAIL, QR certificates linked to Vault) | ✅ Verified (`TC-16`..`TC-18`) |
-| **PG-106** | Role 1 | Single-URL public sharing (`Vite` `/api` proxy, `allowedHosts: true`, dynamic CORS, QR `window.location.origin`), GitHub Actions CI & templates | ✅ Active on `dev` |
+| **PG-101** | Role 1 (Hamza) | Modular repo architecture, `.gitignore`, `CONTRIBUTING.md`, `ERD.md`, `API_CONTRACT.md` | ✅ Merged to `main` & `dev` |
+| **PG-102** | Role 1 (Hamza) | Direct `bcrypt` + `PyJWT` auth, granular RBAC (`super_admin`, `inventory_manager`, `customer`), Enterprise Audit Trail + CSV export | ✅ Verified (`TC-01`..`TC-06`) |
+| **PG-103** | Role 1 (Hamza) | Anti-Theft Console Serial Vault, deterministic global `SHA-256` hash-chain, 6-digit OTP transfers, live raw-SQL Tamper & Restore Lab | ✅ Verified (`TC-07`..`TC-15`) |
+| **PG-104** | Role 1 (Hamza) | Live Gamepad Hardware Diagnostics Lab (`Web Gamepad API`, DualSense SVG, 3s stick drift radar, Simulation Mode, Grade A–FAIL, QR certificates linked to Vault) | ✅ Verified (`TC-16`..`TC-18`) |
+| **PG-106** | Role 1 (Hamza) | Single-URL public sharing (`Vite` `/api` proxy, `allowedHosts: true`, dynamic CORS, QR `window.location.origin`), GitHub Actions CI & templates | ✅ Active on `dev` |
+| **PG-201..204** | Role 2 (Muhammed) | Bilingual Arabic/English catalog search, facets, 2-product compare, persistent wishlist, verified reviews, and live Serial Vault / Gamepad Lab trust badges | ✅ Merged to `dev` (9 Role 2 tests passing) |
+| **PG-205..207** | Role 2 (Muhammed) | True category-aware Three.js 3D showcase (`OrbitControls` + `ResizeObserver` + Real Angles + dynamic hotspots), Squad Split-Cost Bundles (`8%/12%/15%`), Instant Trade-In EGP Calculator, and framed UI / single-line Navbar fixes | ✅ Merged to `dev` (`27/27` pytest + `vite build` clean) |
 
 ---
 
-## 2. Sprint 2 — Active Team Backlog (Due Wednesday Milestone)
+## 2. Active Teammate Backlog — Role 3 & Role 4 (Pending Completion)
 
-Teammates should pull `dev`, create a branch matching the ticket, and open a PR into `dev` using `.github/PULL_REQUEST_TEMPLATE.md`.
-
-### Role 2 — Storefront & Discovery (`feat/storefront-catalog`)
-- **`PG-201` Advanced Catalog & Filtering:** Upgrade `GET /api/products` and `StorefrontPage.jsx` with instant search, price min/max slider, platform filter, PEGI rating filter, genre tags, sorting, and zero-result logging into `search_gaps`.
-- **`PG-202` 2-Product Side-by-Side Compare:** Add `GET /api/products/compare?left_id=&right_id=` and a sleek comparison drawer/page highlighting price EGP, platform, PEGI, stock, and specs.
-- **`PG-203` Persistent Wishlist:** Implement `POST/GET/DELETE /api/wishlist` backed by `wishlists` table + heart toggle buttons on catalog cards.
-- **`PG-204` Verified Purchase Reviews:** Implement `POST/GET /api/products/{id}/reviews` checking `orders` to set `verified_purchase = True` when the customer actually bought the item.
+Teammates should pull `dev`, create a branch matching the ticket, and open a PR into `dev` using `.github/PULL_REQUEST_TEMPLATE.md`. Role 3 and Role 4 remain open until **Lotfi** and **Hazem** complete their implementations.
 
 ### Role 3 — Checkout & Orders (`feat/checkout-orders-pdf`)
 - **`PG-301` Persistent Shopping Cart:** Implement `GET/POST/PATCH/DELETE /api/cart` backed by `cart_items` + slide-over cart drawer with live EGP totals.

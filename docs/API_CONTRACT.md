@@ -7,10 +7,10 @@
 ---
 
 ## Ownership Legend
-- **Role 1 — Integration, Security & Hardware [Implemented]**: GitHub/ERD/Contract, Auth, RBAC, Audit Trail, Serial Vault & Hash-Chain + OTP, Live Gamepad Diagnostics Lab (Web Gamepad API + QR), Graph Swap Design Spec
-- **Role 2 — Storefront & Discovery**: Product Catalog, Instant Search & Advanced Filtering (Price, Platform, PEGI Rating, Genre), 2-Product Side-by-Side Compare, Wishlist, Verified Reviews
-- **Role 3 — Checkout & Orders**: Persistent Cart, Multi-Payment (COD, InstaPay & Vodafone Cash simulation), Promo Coupons, Step-by-Step Order Timeline, Auto PDF Invoice with QR Code
-- **Role 4 — Admin BI & Analytics**: BI Revenue/Sales Charts, Critical Low-Stock Alerts, Orders & Returns Management + CSV Export, Recommendations Engine Integration, Missing-Games Search-Gap Radar
+- **Role 1 — Integration, Security & Hardware [Implemented on `dev`]**: GitHub/ERD/Contract, Auth, RBAC, Audit Trail, Serial Vault & Hash-Chain + OTP, Live Gamepad Diagnostics Lab (Web Gamepad API + QR), Graph Swap Design Spec
+- **Role 2 — Storefront & Discovery [Implemented on `dev`]**: Bilingual Catalog & Advanced Filtering (Price, Platform, PEGI Rating, Genre, Condition), 2-Product Side-by-Side Compare, Wishlist, Verified Reviews, True 3D Showcase & Hotspots, Squad Split-Cost Bundles, Instant Trade-In Calculator
+- **Role 3 — Checkout & Orders [Pending Role 3 completion]**: Persistent Cart, Multi-Payment (COD, InstaPay & Vodafone Cash simulation), Promo Coupons, Step-by-Step Order Timeline, Auto PDF Invoice with QR Code
+- **Role 4 — Admin BI & Analytics [Pending Role 4 completion]**: BI Revenue/Sales Charts, Critical Low-Stock Alerts, Orders & Returns Management + CSV Export, Recommendations Engine Integration, Missing-Games Search-Gap Radar
 
 ---
 
@@ -19,8 +19,8 @@
 | Method | Path | Role | Status | Description |
 |---|---|---|---|---|
 | `GET` | `/api/health` | Public | Implemented | Returns DB status and cryptographic vault chain summary |
-| `GET` | `/api/products` | Public | Seeded Stub (M1 expands) | List seeded products with optional `category`, `platform`, `search` |
-| `GET` | `/api/products/{id}` | Public | Seeded Stub (M1 expands) | Fetch single product details |
+| `GET` | `/api/products` | Public | Implemented (Role 2) | Bilingual Arabic/English catalog search with filters, facets, pagination (`X-Total-Count`), and live trust badges |
+| `GET` | `/api/products/{id}` | Public | Implemented (Role 2) | Fetch single product details enriched with Vault/Gamepad badges and reviews summary |
 
 ---
 
@@ -188,27 +188,33 @@
 
 ---
 
-## 6. Planned Teammate Modules (Contracted Extension Points)
+## 6. Storefront, 3D Showcase, Squad Bundles & Trade-In — Role 2 [Implemented on `dev`]
 
-### Role 2 — Storefront & Discovery [Implemented on `feat/muhammed-role2-complete`]
-- `GET /api/products` (bilingual Arabic/English multi-keyword search, `condition`, `min_price`/`max_price`, `platform`, `pegi`, `genre`, `in_stock`, `sort`, pagination, `X-Total-Count` header, live Serial Vault / Gamepad Lab trust badges, and `search_gaps` logging)
-- `GET /api/products/facets` (distinct categories, platforms, PEGI ratings, conditions, genres, and EGP bounds)
-- `GET /api/products/compare?left_id=1&right_id=2` (2-product side-by-side spec & provenance comparison)
-- `GET /api/products/{product_id}` (enriched product details)
-- `GET /api/products/{product_id}/3d-showcase` (Three.js procedural preset, camera presets, and 4 live-backed 3D hotspots)
-- `POST /api/wishlist/{product_id}` / `GET /api/wishlist` / `DELETE /api/wishlist/{product_id}`
-- `POST /api/products/{product_id}/reviews` / `GET /api/products/{product_id}/reviews` (verified reviews)
-- `GET /api/squad-bundles`, `POST /api/squad-bundles/preview`, `POST /api/squad-bundles`, `GET /api/squad-bundles/{share_code}`, `POST /api/squad-bundles/{share_code}/slots/{slot_number}/claim`
-- `GET /api/trade-in/catalog`, `POST /api/trade-in/estimate`, `GET /api/trade-in/quotes/{quote_code}`
+### Catalog, Compare, Wishlist & Reviews
+- `GET /api/products` — Bilingual Arabic/English multi-keyword search, `condition`, `min_price`/`max_price`, `platform`, `pegi`, `genre`, `in_stock`, `sort`, pagination, `X-Total-Count` header, live Serial Vault / Gamepad Lab trust badges, and `search_gaps` logging
+- `GET /api/products/facets` — Distinct categories, platforms, PEGI ratings, conditions, genres, and EGP bounds
+- `GET /api/products/compare?left_id=1&right_id=2` — 2-product side-by-side specification & provenance comparison
+- `GET /api/products/{product_id}` — Enriched product details
+- `GET /api/products/{product_id}/3d-showcase` — Three.js category-aware preset (`ps5_console`, `ps4_console`, `dualsense`, `headset`, `game_case`), camera presets, `inspection_angles` (Real Angles gallery), and 4 category-specific 3D hotspots
+- `POST /api/wishlist/{product_id}` / `GET /api/wishlist` / `DELETE /api/wishlist/{product_id}` — Authenticated user wishlist management
+- `POST /api/products/{product_id}/reviews` / `GET /api/products/{product_id}/reviews` — Product reviews with `verified_purchase` detection
 
-### Role 3 — Checkout & Orders
+### Squad Split-Cost Bundles & Instant Trade-In
+- `GET /api/squad-bundles` / `POST /api/squad-bundles/preview` / `POST /api/squad-bundles` / `GET /api/squad-bundles/{share_code}` / `POST /api/squad-bundles/{share_code}/slots/{slot_number}/claim` — Group split-cost bundles (`8%` / `12%` / `15%` discounts for 2 / 3 / 4 players)
+- `GET /api/trade-in/catalog` / `POST /api/trade-in/estimate` / `GET /api/trade-in/quotes/{quote_code}` — Instant EGP trade-in calculator integrated with Gamepad Lab grading (`+15%` Grade A, `+8%` Grade B, `-30%` Grade FAIL) and stolen-serial guard
+
+---
+
+## 7. Pending Teammate Modules (Reserved Contracts — Awaiting Role 3 & Role 4 Completion)
+
+### Role 3 — Checkout & Orders (`Pending`)
 - `GET /api/cart`, `POST /api/cart/items`, `PATCH /api/cart/items/{id}`, `DELETE /api/cart/items/{id}`
 - `POST /api/coupons/validate` (`{ "code": "PLAY10", "subtotal_egp": 2650 }`)
 - `POST /api/orders` (transactional stock deduction + COD / InstaPay / Vodafone Cash simulation + initial `PLACED` timeline event)
 - `GET /api/orders/my` & `GET /api/orders/{order_id}/timeline` (step-by-step order timeline)
 - `GET /api/orders/{order_id}/invoice.pdf` (auto-generated EGP PDF invoice with embedded QR code)
 
-### Role 4 — Admin BI & Analytics
+### Role 4 — Admin BI & Analytics (`Pending`)
 - `GET /api/admin/bi/overview` & `GET /api/admin/bi/revenue-series` (GMV EGP, sales charts, conversion KPIs)
 - `GET /api/admin/bi/low-stock` (critical low-stock inventory alerts)
 - `GET / PATCH /api/admin/orders` & `/api/admin/returns` + `GET /api/admin/orders/export.csv` (orders, returns management & CSV export)
