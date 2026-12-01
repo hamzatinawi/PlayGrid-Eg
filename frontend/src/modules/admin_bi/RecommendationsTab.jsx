@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Banknote, History, RefreshCw, SearchX, Sparkles, Wand2 } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { apiErrorMessage, getRecommendationLogs, postRecommendations } from './adminBiApi';
+import RecommendationWidget from './RecommendationWidget';
 import {
   BUTTON_CLASS,
   EmptyState,
@@ -262,6 +263,13 @@ export default function RecommendationsTab() {
           </div>
         )}
       </Panel>
+
+      <div className="space-y-2">
+        <p className="text-[11px] font-mono uppercase tracking-wider text-slate-500">
+          Customer widget preview · RecommendationWidget.jsx (ready for the storefront)
+        </p>
+        <RecommendationWidget />
+      </div>
     </div>
   );
 }
