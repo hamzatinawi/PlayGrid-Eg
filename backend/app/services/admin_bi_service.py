@@ -229,6 +229,7 @@ _STOPWORDS = {
     "the", "and", "for", "with", "under", "below", "less", "than", "max", "budget", "egp", "le", "pounds",
     "game", "games", "want", "need", "looking", "something", "good", "best", "cheap", "play", "ps5", "ps4",
     "playstation", "edition", "about", "around", "like", "some", "any", "recommend", "please",
+    "anything", "new", "nice", "fun", "top", "show", "give", "suggest", "what", "which", "can",
 }
 _BUDGET_RE = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*(k\b|الف|ألف|آلاف|الاف)?")
 
@@ -313,7 +314,9 @@ def recommend_products(
             reasons.append("Title match")
         if wanted_genres and not matched and not title_hits:
             continue
-        if not wanted_genres and not wanted_categories and query_tokens and not title_hits and not intent["platform"] and budget is None:
+        # A specific title we don't carry (e.g. "silent hill") is a catalog gap — don't pad it
+        # with unrelated games just because a budget or platform was also given.
+        if not wanted_genres and not wanted_categories and query_tokens and not title_hits:
             continue
         if budget:
             # Prefer items that use the budget well rather than the cheapest item.

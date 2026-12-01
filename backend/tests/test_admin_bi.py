@@ -272,6 +272,16 @@ def test_recommendations_skip_out_of_stock(client, bi_data):
     assert "Marvel's Spider-Man 2" not in [r["title"] for r in data["results"]]
 
 
+def test_unknown_title_with_budget_is_not_padded(client, bi_data, test_db_session):
+    """A title we don't stock stays a gap even when a budget/platform is supplied."""
+    data = client.post("/api/recommendations", json={"query": "silent hill", "budget_egp": 3000, "platform": "PS5"}).json()
+    assert data["results"] == []
+    assert test_db_session.query(SearchGap).filter(SearchGap.query_text == "silent hill").count() == 1
+
+    generic = client.post("/api/recommendations", json={"query": "anything under 1500"}).json()
+    assert {r["title"] for r in generic["results"]} == {"EA Sports FC 24", "eFootball PES 2021"}
+
+
 def test_zero_result_recommendation_feeds_search_gap(client, bi_data, test_db_session):
     for _ in range(2):
         data = client.post("/api/recommendations", json={"query": "Silent Hill f"}).json()
