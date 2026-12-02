@@ -23,7 +23,11 @@ Playgrid_eg/
 │   ├── seed_role2.py                  # Pre-owned listings, trust profiles & squad bundle demo
 │   └── seed_admin_bi_demo.py          # Standalone Admin BI demo orders, returns & search gaps
 └── frontend/
-    └── src/modules/                   # auth, vault, gamepad, security, storefront, checkout, admin_bi
+    └── src/
+        ├── components/                # Navbar, Footer, StoreAssistant (guided concierge), ProtectedRoute
+        ├── context/                   # AuthContext, SettingsContext (6 languages), ToastContext
+        ├── i18n/                      # Multilingual dictionary (EN, AR, TR, FR, DE, ES)
+        └── modules/                   # auth, vault, gamepad, security, storefront, checkout, admin_bi, settings
 ```
 
 ---
@@ -87,6 +91,37 @@ Vite runs with `host: true`, `allowedHosts: true`, and proxies all `/api` reques
 | **Muhammed** | Role 2 — Storefront Catalog, True 3D Viewer, Squad Bundles & Trade-In | Done (9 tests passing) |
 | **Lotfi** | Role 3 — Cart, Checkout Flow, Order Timeline, Coupons & PDF Invoice | Pending completion |
 | **Hazem** | Role 4 — Admin BI Charts, Low-Stock Alerts, Orders/Returns & Search Gaps | Done (22 tests passing) |
+
+---
+
+## Recent Integration & UX Updates (Hamza & Hazem)
+
+This milestone integrates **Role 4 (Admin BI & Analytics)** with a **customer-first UX, guided assistant, and 6-language localization layer** on `dev` (`49/49` pytest passing, Vite production build clean):
+
+### Hazem — Role 4 (`Admin BI & Analytics`)
+- **Admin BI Dashboard (`/admin/bi`):** 6-tab analytics and operations console (`Overview`, `Stock`, `Orders`, `Returns`, `Radar`, `Recommendations`) built with Recharts and protected by `super_admin` / `inventory_manager` RBAC guards.
+- **BI & Operations APIs (`backend/app/routers/admin_bi.py`, `admin_bi_service.py`):** GMV & zero-filled daily revenue series, low-stock severity alerts, order filtering/status timeline updates, CSV export, return approval/refund workflow, and Search-Gap Radar (`search_gaps`).
+- **Bilingual Recommendation Engine & Customer Widget (`POST /api/recommendations`, `RecommendationWidget.jsx`):** Parses EGP budgets, platforms (`PS5`/`PS4`), and genres in English and Egyptian Arabic, logs telemetry, feeds zero-result searches into the Search-Gap Radar, and provides a drop-in storefront widget.
+- **Demo Seeder & QA Suite:** Standalone `backend/seed_admin_bi_demo.py` (`--reset` / `--clear`) and 21 core Role 4 pytest cases in `backend/tests/test_admin_bi.py`.
+
+### Hamza — Lead Integration, Security Hardening, Customer UX & Localization
+- **Role 4 Integration & CSV Security Hardening:** Merged `feat/admin-bi-analytics` into `dev`, removed the legacy BI placeholder page, updated CI/API docs, and added CSV formula-injection neutralization (`_csv_cell`) with automated test coverage (`49/49` tests passing).
+- **Customer-First Navigation & Landing Experience:** Reorganized `Navbar` into clear shopper menus (`Storefront`, `Deals & Trade-In`, `Verify & Safety`, `Checkout` with live cart badge) while keeping `Admin` tools (`Admin BI`, `Security Center`) visible only to staff roles; added a unified site `Footer` and redesigned `HomePage` with guarantee pillars, live featured products, a 4-step customer guide, and direct `RecommendationWidget` placement on both `/` and `/store`.
+- **Interactive Store Specialist (`StoreAssistant.jsx`):** Added a floating, context-aware store assistant that explains the user's current page, runs step-by-step guided tours across routes (`Buy a Game`, `Buy Used Safely`, `Protect & Certify Gear`), and queries live recommendations in-chat.
+- **6-Language Localization & Settings (`/settings`):** Added `SettingsContext`, `translations.js`, a navbar language switcher (`EN`, `AR` with RTL support, `TR`, `FR`, `DE`, `ES`), automatic Store Assistant language syncing, and a `/settings` page for language, preferred platform, reduced motion, and local cart/trade-in controls.
+
+---
+
+## Next Phase Roadmap (Upcoming)
+
+Planned priorities for the next release after core feature completion:
+
+1. **Always-On Cloud Deployment (No Localhost / Laptop Dependency):**
+   - Deploy the FastAPI backend with managed PostgreSQL + Alembic migrations and host the React frontend on an always-online CDN/cloud platform (e.g., Render / Railway / Fly.io + Cloudflare Pages / Vercel) so anyone can open a permanent live URL 24/7 without keeping a laptop or tunnel running.
+2. **Mobile-First Experience & Customer Simplicity:**
+   - Optimize every screen for mobile phones with thumb-friendly bottom navigation, streamlined card density, simplified onboarding, and fewer taps from landing to checkout/verification (plus optional PWA home-screen installability) so mobile visitors can browse and act effortlessly.
+3. **Role 3 Completion & Phase 3 R&D:**
+   - Integrate Role 3 (`Cart`, `Checkout`, `Coupons`, `Order Timeline`, `QR PDF Invoice`) and expand into multi-way disc swap cycles (`PG-105`).
 
 ---
 

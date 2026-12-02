@@ -4,7 +4,7 @@ This document tracks the **company-style Agile/Scrum engineering board** for Pla
 
 ---
 
-## 1. Completed Milestones — Role 1 & Role 2 (`✅ Merged to dev`)
+## 1. Completed Milestones — Roles 1, 2 & 4 (`✅ Merged to dev`)
 
 | Ticket | Owner | Deliverable | Status |
 |---|---|---|---|
@@ -15,7 +15,8 @@ This document tracks the **company-style Agile/Scrum engineering board** for Pla
 | **PG-106** | Role 1 (Hamza) | Single-URL public sharing (`Vite` `/api` proxy, `allowedHosts: true`, dynamic CORS, QR `window.location.origin`), GitHub Actions CI & templates | ✅ Active on `dev` |
 | **PG-201..204** | Role 2 (Muhammed) | Bilingual Arabic/English catalog search, facets, 2-product compare, persistent wishlist, verified reviews, and live Serial Vault / Gamepad Lab trust badges | ✅ Merged to `dev` (9 Role 2 tests passing) |
 | **PG-205..207** | Role 2 (Muhammed) | True category-aware Three.js 3D showcase (`OrbitControls` + `ResizeObserver` + Real Angles + dynamic hotspots), Squad Split-Cost Bundles (`8%/12%/15%`), Instant Trade-In EGP Calculator, and framed UI / single-line Navbar fixes | ✅ Merged to `dev` (`27/27` pytest + `vite build` clean) |
-| **PG-401..405** | Role 4 (Hazem) | Admin BI Dashboard (`/admin/bi`), GMV/Order KPIs & charts, Low-Stock Alerts, Orders & Returns management + CSV export, Arabic/English Recommendation Engine, and Search-Gap Radar | ✅ Merged to `dev` (`22` Role 4 tests passing) |
+| **PG-401..405** | Role 4 (Hazem) | Admin BI Dashboard (`/admin/bi`), GMV/Order KPIs & charts, Low-Stock Alerts, Orders & Returns management + CSV export, Arabic/English Recommendation Engine, customer `RecommendationWidget`, and Search-Gap Radar | ✅ Merged to `dev` (`22` Role 4 tests passing) |
+| **PG-107** | Role 1 (Hamza) | Role 4 integration & CSV formula-injection guard, customer-first `Navbar`/`Footer`/`HomePage` redesign, `StoreAssistant` guided tours, 6-language i18n (`EN`/`AR`/`TR`/`FR`/`DE`/`ES`) with auto-synced bot, and `/settings` page | ✅ Active on `dev` (`49/49` pytest + `vite build` clean) |
 
 ---
 
@@ -29,18 +30,13 @@ Teammates should pull `dev`, create a branch matching the ticket, and open a PR 
 - **`PG-303` Step-by-Step Order Timeline:** Record `PLACED -> CONFIRMED -> PACKED -> SHIPPED -> DELIVERED` in `order_status_history` and render a live visual timeline in `/orders`.
 - **`PG-304` Auto PDF Invoice with QR Code:** Implement `GET /api/orders/{id}/invoice.pdf` generating a branded EGP receipt with an embedded order verification QR code.
 
-### Role 4 — Admin BI & Analytics (`feat/admin-bi-analytics`)
-- **`PG-401` Executive BI Sales & Revenue Charts:** Implement `GET /api/admin/bi/overview` & `/revenue-series` (GMV in EGP, order counts, platform breakdown charts) guarded by `require_roles("super_admin", "inventory_manager")`.
-- **`PG-402` Critical Low-Stock Alerts:** Implement `GET /api/admin/bi/low-stock` flagging products below configurable stock threshold (`<= 5` units).
-- **`PG-403` Orders & Returns Management + CSV Export:** Implement `GET/PATCH /api/admin/orders` and `/api/admin/returns` (backed by `return_requests`) + `GET /api/admin/orders/export.csv`.
-- **`PG-404` Recommendations Engine Integration:** Build content/budget-based recommender (`POST /api/recommendations`) logging queries into `recommendation_logs`.
-- **`PG-405` Missing-Games Search-Gap Radar:** Surface top zero-result searches from `search_gaps` in the BI dashboard so admins know what games Egyptian gamers want stocked next.
-
 ---
 
-## 3. Sprint 3 — Post-Wednesday R&D (`Role 1`)
+## 3. Next Phase Roadmap — Cloud Hosting, Mobile Simplicity & R&D
 
-- **`PG-105` Multi-Way Graph Game Swap Engine:** Implement bounded DFS elementary cycle detection ($2 \le k \le 4$) and distributed confirmation state machine on top of `swap_listings` & `swap_cycles` per [GRAPH_SWAP_DESIGN.md](GRAPH_SWAP_DESIGN.md).
+- **`PG-108` Always-On Cloud Deployment (Zero Localhost Dependency):** Migrate SQLite to managed PostgreSQL + Alembic, deploy FastAPI and the React production bundle to permanent cloud hosting (e.g., Render / Railway / Fly.io + Cloudflare Pages / Vercel) with HTTPS so the app is live 24/7 without keeping a laptop or tunnel open.
+- **`PG-109` Mobile-First Simplification & Touch UX:** Refine every customer flow for phones — sticky bottom mobile navigation, streamlined card layouts, fewer taps for first-time shoppers, simplified onboarding, and optional PWA home-screen installability.
+- **`PG-105` Multi-Way Graph Game Swap Engine (`Role 1` R&D):** Implement bounded DFS elementary cycle detection ($2 \le k \le 4$) and distributed confirmation state machine on top of `swap_listings` & `swap_cycles` per [GRAPH_SWAP_DESIGN.md](GRAPH_SWAP_DESIGN.md).
 
 ---
 
