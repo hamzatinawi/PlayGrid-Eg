@@ -18,7 +18,7 @@ import ProductDetailPage from './modules/storefront/ProductDetailPage';
 import SquadBundlesPage from './modules/storefront/SquadBundlesPage';
 import TradeInPage from './modules/storefront/TradeInPage';
 import CheckoutPlaceholderPage from './modules/checkout/CheckoutPlaceholderPage';
-import AdminBIPlaceholderPage from './modules/admin_bi/AdminBIPlaceholderPage';
+import AdminBIPage from './modules/admin_bi/AdminBIPage';
 
 export default function App() {
   return (
@@ -60,7 +60,7 @@ export default function App() {
                 <Route path="/squad-bundles/:shareCode" element={<SquadBundlesPage />} />
                 <Route path="/trade-in" element={<TradeInPage />} />
                 <Route path="/checkout" element={<CheckoutPlaceholderPage />} />
-                <Route path="/admin/bi" element={<AdminBIPlaceholderPage />} />
+                <Route path="/admin/bi" element={<ProtectedRoute allowedRoles={['super_admin', 'inventory_manager']}><AdminBIPage /></ProtectedRoute>} />
 
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>

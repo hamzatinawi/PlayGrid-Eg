@@ -10,7 +10,7 @@ from app.database import SessionLocal, get_db, init_db
 from app.models.commerce import Product
 from app.models.storefront import ProductTrustProfile
 from app.models.vault import VaultEvent
-from app.routers import audit, auth, gamepad, products, squad_bundles, trade_in, vault, viewer3d, wishlist
+from app.routers import admin_bi, audit, auth, gamepad, products, squad_bundles, trade_in, vault, viewer3d, wishlist
 from app.services.role2_seed import seed_role2_storefront
 
 
@@ -70,3 +70,4 @@ app.include_router(wishlist.router, prefix="/api")
 app.include_router(viewer3d.router, prefix="/api")
 app.include_router(squad_bundles.router, prefix="/api")
 app.include_router(trade_in.router, prefix="/api")
+app.include_router(admin_bi.router, prefix="/api")  # Role 4 — Admin BI & Analytics
