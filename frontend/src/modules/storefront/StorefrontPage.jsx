@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import { useSettings } from '../../context/SettingsContext';
 import { useToast } from '../../context/ToastContext';
 import TrustBadges from './TrustBadges';
 import ProductCompareModal from './ProductCompareModal';
@@ -37,6 +38,7 @@ const BILINGUAL_QUICK_CHIPS = [
  */
 export default function StorefrontPage() {
   const { user } = useAuth();
+  const { preferredPlatform } = useSettings();
   const { showToast } = useToast();
   const { cartCount, cartSubtotal, tradeInCreditEgp, netPayableEgp } = useStorefrontState();
 
@@ -44,7 +46,7 @@ export default function StorefrontPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
-  const [platform, setPlatform] = useState('');
+  const [platform, setPlatform] = useState(() => preferredPlatform || '');
   const [condition, setCondition] = useState('');
   const [pegi, setPegi] = useState('');
   const [maxPrice, setMaxPrice] = useState(30000);

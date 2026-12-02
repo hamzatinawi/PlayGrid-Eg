@@ -14,45 +14,88 @@ import {
   Store,
   X,
 } from 'lucide-react';
+import { useSettings } from '../context/SettingsContext';
+import { SUPPORTED_LANGUAGES } from '../i18n/translations';
 import { postRecommendations } from '../modules/admin_bi/adminBiApi';
 import { formatEGP } from '../modules/admin_bi/ui';
-import { GUIDED_TOURS, detectArabic, getPageContext, matchAssistantFaq } from './assistantBrain';
+import {
+  ASSISTANT_UI_TEXT,
+  GUIDED_TOURS,
+  detectMessageLanguage,
+  getPageContext,
+  matchAssistantFaq,
+} from './assistantBrain';
 
-const QUICK_QUESTIONS = {
+const QUICK_ACTIONS = {
+  en: [
+    { label: 'Explain this page', action: 'where' },
+    { label: 'Tour: Buy a game', tour: 'buy_new' },
+    { label: 'Tour: Buy used safely', tour: 'buy_used' },
+    { label: 'Tour: Protect gear', tour: 'owner_tools' },
+    { label: 'Football under 2000', query: 'football game for PS5 under 2000' },
+  ],
   ar: [
     { label: 'اشرحلي أنا فين دلوقتي', action: 'where' },
     { label: 'جولة: شراء لعبة أو جهاز', tour: 'buy_new' },
     { label: 'جولة: شراء مستعمل بأمان', tour: 'buy_used' },
-    { label: 'جولة: حماية أجهزتي (Vault)', tour: 'owner_tools' },
+    { label: 'جولة: حماية أجهزتي', tour: 'owner_tools' },
     { label: 'عايز لعبة كورة تحت ٢٠٠٠', query: 'عايز لعبة كورة اتنين تحت ٢٠٠٠ جنيه' },
   ],
-  en: [
-    { label: 'Explain this page', action: 'where' },
-    { label: 'Tour: Buy a game or console', tour: 'buy_new' },
-    { label: 'Tour: Buy used safely', tour: 'buy_used' },
-    { label: 'Tour: Protect & certify gear', tour: 'owner_tools' },
-    { label: 'Football game under 2000', query: 'football game for PS5 under 2000' },
+  tr: [
+    { label: 'Bu sayfayı anlat', action: 'where' },
+    { label: 'Tur: Oyun veya konsol al', tour: 'buy_new' },
+    { label: 'Tur: İkinci eli güvenle al', tour: 'buy_used' },
+    { label: 'Tur: Cihazını koru', tour: 'owner_tools' },
+    { label: '2000 EGP altı futbol oyunu', query: 'football game for PS5 under 2000' },
+  ],
+  fr: [
+    { label: 'Expliquer cette page', action: 'where' },
+    { label: 'Parcours : Acheter', tour: 'buy_new' },
+    { label: 'Parcours : Occasion sûre', tour: 'buy_used' },
+    { label: 'Parcours : Protéger', tour: 'owner_tools' },
+    { label: 'Jeu de foot < 2000', query: 'football game for PS5 under 2000' },
+  ],
+  de: [
+    { label: 'Diese Seite erklären', action: 'where' },
+    { label: 'Tour: Spiel kaufen', tour: 'buy_new' },
+    { label: 'Tour: Sicher gebraucht', tour: 'buy_used' },
+    { label: 'Tour: Gerät schützen', tour: 'owner_tools' },
+    { label: 'Fußballspiel unter 2000', query: 'football game for PS5 under 2000' },
+  ],
+  es: [
+    { label: 'Explicar esta página', action: 'where' },
+    { label: 'Tour: Comprar juego', tour: 'buy_new' },
+    { label: 'Tour: Usado seguro', tour: 'buy_used' },
+    { label: 'Tour: Proteger equipo', tour: 'owner_tools' },
+    { label: 'Juego de fútbol < 2000', query: 'football game for PS5 under 2000' },
   ],
 };
 
 export default function StoreAssistant() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const { language: siteLang, assistantAutoLang, compactAssistant, setLanguage: setSiteLanguage } = useSettings();
 
   const [open, setOpen] = useState(false);
-  const [lang, setLang] = useState('ar');
+  const [localLang, setLocalLang] = useState(siteLang);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
-  const [activeTour, setActiveTour] = useState(null); // { id, stepIndex }
-  const [messages, setMessages] = useState(() => [
-    {
-      id: 'welcome',
-      role: 'assistant',
-      lang: 'ar',
-      text: 'أهلاً بك! أنا موظف خدمة العملاء ومُرشدك جوه PlayGrid EG. أقدر أشرحلك كل صفحة، أمشي معاك خطوة بخطوة، أو أرشحلك ألعاب بميزانيتك بالجنيه.',
-    },
-  ]);
+  const [activeTour, setActiveTour] = useState(null);
+  const [messages, setMessages] = useState(() => {
+    const initialUi = ASSISTANT_UI_TEXT[siteLang] || ASSISTANT_UI_TEXT.en;
+    return [{ id: 'welcome', role: 'assistant', lang: siteLang, text: initialUi.welcome }];
+  });
 
+  // Automatically sync assistant language with the site language when enabled.
+  useEffect(() => {
+    if (assistantAutoLang) {
+      setLocalLang(siteLang);
+    }
+  }, [siteLang, assistantAutoLang]);
+
+  const lang = assistantAutoLang ? siteLang : localLang;
+  const ui = ASSISTANT_UI_TEXT[lang] || ASSISTANT_UI_TEXT.en;
+  const isRtl = lang === 'ar';
   const scrollRef = useRef(null);
   const pageCtx = getPageContext(pathname, lang);
 
@@ -66,17 +109,13 @@ export default function StoreAssistant() {
     setMessages((prev) => [...prev, { id: `${Date.now()}-${Math.random()}`, ...msg }]);
   };
 
-  const toggleLang = () => {
-    const next = lang === 'ar' ? 'en' : 'ar';
-    setLang(next);
-    pushMessage({
-      role: 'assistant',
-      lang: next,
-      text:
-        next === 'ar'
-          ? 'تم التحويل للعربية! اسألني أي سؤال أو اختار جولة إرشادية من تحت.'
-          : 'Switched to English! Ask me anything about PlayGrid EG or pick a guided tour below.',
-    });
+  const handleAssistantLangSelect = (nextCode) => {
+    setLocalLang(nextCode);
+    if (assistantAutoLang) {
+      setSiteLanguage(nextCode);
+    }
+    const nextUi = ASSISTANT_UI_TEXT[nextCode] || ASSISTANT_UI_TEXT.en;
+    pushMessage({ role: 'assistant', lang: nextCode, text: nextUi.welcome });
   };
 
   const startTour = (tourId) => {
@@ -88,7 +127,7 @@ export default function StoreAssistant() {
     pushMessage({
       role: 'assistant',
       lang,
-      text: `${tour.title[lang]} — ${step.title[lang]}\n${step.text[lang]}`,
+      text: `${tour.title[lang] || tour.title.en} — ${step.title[lang] || step.title.en}\n${step.text[lang] || step.text.en}`,
     });
   };
 
@@ -98,14 +137,7 @@ export default function StoreAssistant() {
     const nextIndex = activeTour.stepIndex + delta;
     if (nextIndex < 0 || nextIndex >= tour.steps.length) {
       setActiveTour(null);
-      pushMessage({
-        role: 'assistant',
-        lang,
-        text:
-          lang === 'ar'
-            ? 'مبروك! خلصنا الجولة دي مع بعض. لو محتاج مساعدة تانية في الشراء أو الفحص أنا موجود هنا دايماً.'
-            : 'All done with this tour! Let me know anytime if you want help finding a game or verifying hardware.',
-      });
+      pushMessage({ role: 'assistant', lang, text: ui.tourDone });
       return;
     }
     const step = tour.steps[nextIndex];
@@ -114,7 +146,7 @@ export default function StoreAssistant() {
     pushMessage({
       role: 'assistant',
       lang,
-      text: `${step.title[lang]}\n${step.text[lang]}`,
+      text: `${step.title[lang] || step.title.en}\n${step.text[lang] || step.text.en}`,
     });
   };
 
@@ -132,7 +164,8 @@ export default function StoreAssistant() {
     const text = (rawText ?? input).trim();
     if (!text || busy) return;
     setInput('');
-    const msgLang = detectArabic(text) ? 'ar' : lang;
+    const msgLang = detectMessageLanguage(text, lang);
+    const msgUi = ASSISTANT_UI_TEXT[msgLang] || ui;
     pushMessage({ role: 'user', lang: msgLang, text });
 
     const faq = matchAssistantFaq(text, msgLang);
@@ -141,42 +174,31 @@ export default function StoreAssistant() {
       return;
     }
 
-    // Otherwise query the live Role 4 recommendation engine (PG-404)
     setBusy(true);
     try {
       const data = await postRecommendations({ query: text, limit: 4 });
       if (data.results && data.results.length > 0) {
+        const budgetStr = data.extracted_budget_egp ? formatEGP(data.extracted_budget_egp) : '';
         pushMessage({
           role: 'assistant',
           lang: msgLang,
-          text:
-            msgLang === 'ar'
-              ? `لقيت لك ${data.results.length} ترشيحات مناسبة${data.extracted_budget_egp ? ` في حدود ${formatEGP(data.extracted_budget_egp)}` : ''}:`
-              : `Found ${data.results.length} matching picks${data.extracted_budget_egp ? ` within ${formatEGP(data.extracted_budget_egp)}` : ''}:`,
+          text: msgUi.foundPrefix(data.results.length, budgetStr),
           products: data.results,
         });
       } else {
         pushMessage({
           role: 'assistant',
           lang: msgLang,
-          text:
-            msgLang === 'ar'
-              ? 'ما لقيناش نفس الطلب في المخزون حالياً، وسجّلنا طلبك للإدارة عشان نوفره. تحب تتصفح المتجر أو أشرحلك أي ميزة في الموقع؟'
-              : "No exact match in stock right now — we logged your request for our team. Want to browse the storefront or take a guided tour?",
-          links: [
-            { label: msgLang === 'ar' ? 'تصفح كل المنتجات' : 'Browse Storefront', to: '/store' },
-          ],
+          text: msgUi.noMatch,
+          links: [{ label: msgUi.browseStore, to: '/store' }],
         });
       }
     } catch {
       pushMessage({
         role: 'assistant',
         lang: msgLang,
-        text:
-          msgLang === 'ar'
-            ? 'حصلت مشكلة مؤقتة في البحث، بس تقدر تتصفح المتجر مباشرة أو تختار جولة إرشادية من الأزرار تحت.'
-            : 'Search is temporarily unavailable, but you can browse the Storefront directly or pick a guided tour below.',
-        links: [{ label: msgLang === 'ar' ? 'افتح المتجر' : 'Open Storefront', to: '/store' }],
+        text: msgUi.searchErr,
+        links: [{ label: msgUi.browseStore, to: '/store' }],
       });
     } finally {
       setBusy(false);
@@ -185,20 +207,11 @@ export default function StoreAssistant() {
 
   const resetChat = () => {
     setActiveTour(null);
-    setMessages([
-      {
-        id: 'reset',
-        role: 'assistant',
-        lang,
-        text:
-          lang === 'ar'
-            ? 'تم تجديد المحادثة! قولي محتاج مساعدة في إيه أو اختار جولة أمشي فيها معاك.'
-            : 'Fresh start! Tell me what you need or pick a guided tour below.',
-      },
-    ]);
+    setMessages([{ id: 'reset', role: 'assistant', lang, text: ui.reset }]);
   };
 
   const currentTourObj = activeTour ? GUIDED_TOURS[activeTour.id] : null;
+  const quickList = QUICK_ACTIONS[lang] || QUICK_ACTIONS.en;
 
   return (
     <div className="fixed bottom-5 right-5 z-50 print:hidden">
@@ -207,19 +220,19 @@ export default function StoreAssistant() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Open PlayGrid Store Assistant"
-          className="group flex items-center gap-2.5 pl-3.5 pr-4 py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white shadow-[0_12px_35px_rgba(6,182,212,0.35)] border border-white/15 transition-all"
+          className={`group flex items-center gap-2.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white shadow-[0_12px_35px_rgba(6,182,212,0.35)] border border-white/15 transition-all ${
+            compactAssistant ? 'p-3' : 'pl-3.5 pr-4 py-3'
+          }`}
         >
           <span className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center">
             <Bot className="w-5 h-5" />
           </span>
-          <span className="text-left">
-            <span className="block text-xs font-extrabold leading-none">
-              {lang === 'ar' ? 'مساعد المتجر' : 'Store Specialist'}
+          {!compactAssistant && (
+            <span className={isRtl ? 'text-right' : 'text-left'} dir={isRtl ? 'rtl' : 'ltr'}>
+              <span className="block text-xs font-extrabold leading-none">{ui.buttonTitle}</span>
+              <span className="block text-[10px] text-cyan-100 mt-1 leading-none">{ui.buttonSub}</span>
             </span>
-            <span className="block text-[10px] text-cyan-100 mt-1 leading-none">
-              {lang === 'ar' ? 'امشي معي خطوة بخطوة' : 'Guided help & game finder'}
-            </span>
-          </span>
+          )}
         </button>
       ) : (
         <section
@@ -233,9 +246,7 @@ export default function StoreAssistant() {
                 <Bot className="w-5 h-5 text-white" />
               </div>
               <div className="min-w-0">
-                <h2 className="text-sm font-extrabold text-white truncate">
-                  {lang === 'ar' ? 'مساعد PlayGrid الشخصي' : 'PlayGrid Store Specialist'}
-                </h2>
+                <h2 className="text-sm font-extrabold text-white truncate">{ui.headerTitle}</h2>
                 <p className="text-[11px] text-emerald-300 flex items-center gap-1 truncate">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" />
                   {pageCtx.title}
@@ -244,14 +255,18 @@ export default function StoreAssistant() {
             </div>
 
             <div className="flex items-center gap-1 shrink-0">
-              <button
-                type="button"
-                onClick={toggleLang}
-                className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-cyan-300 border border-slate-700"
-                title="Switch Arabic / English"
+              <select
+                value={lang}
+                onChange={(e) => handleAssistantLangSelect(e.target.value)}
+                aria-label="Assistant language"
+                className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-cyan-300 border border-slate-700 focus:outline-none"
               >
-                {lang === 'ar' ? 'EN' : 'عربي'}
-              </button>
+                {SUPPORTED_LANGUAGES.map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.short}
+                  </option>
+                ))}
+              </select>
               <button
                 type="button"
                 onClick={resetChat}
@@ -275,13 +290,13 @@ export default function StoreAssistant() {
           {/* Active Step-by-Step Tour Banner */}
           {currentTourObj && (
             <div
-              dir={lang === 'ar' ? 'rtl' : 'ltr'}
+              dir={isRtl ? 'rtl' : 'ltr'}
               className="px-4 py-2.5 bg-violet-950/50 border-b border-violet-500/30 flex items-center justify-between gap-2 text-xs"
             >
               <div className="min-w-0">
                 <p className="font-bold text-violet-200 truncate flex items-center gap-1.5">
                   <Compass className="w-3.5 h-3.5 shrink-0 text-cyan-300" />
-                  {currentTourObj.title[lang]} ({activeTour.stepIndex + 1}/{currentTourObj.steps.length})
+                  {currentTourObj.title[lang] || currentTourObj.title.en} ({activeTour.stepIndex + 1}/{currentTourObj.steps.length})
                 </p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
@@ -291,7 +306,7 @@ export default function StoreAssistant() {
                     onClick={() => advanceTour(-1)}
                     className="px-2 py-1 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700"
                   >
-                    {lang === 'ar' ? 'السابق' : 'Back'}
+                    {ui.back}
                   </button>
                 )}
                 <button
@@ -299,13 +314,7 @@ export default function StoreAssistant() {
                   onClick={() => advanceTour(1)}
                   className="px-2.5 py-1 rounded-lg bg-cyan-500 text-slate-950 font-bold hover:bg-cyan-400"
                 >
-                  {activeTour.stepIndex + 1 >= currentTourObj.steps.length
-                    ? lang === 'ar'
-                      ? 'إنهاء'
-                      : 'Finish'
-                    : lang === 'ar'
-                      ? 'الخطوة التالية'
-                      : 'Next Step'}
+                  {activeTour.stepIndex + 1 >= currentTourObj.steps.length ? ui.finish : ui.next}
                 </button>
               </div>
             </div>
@@ -313,19 +322,19 @@ export default function StoreAssistant() {
 
           {/* Context Strip */}
           <div
-            dir={lang === 'ar' ? 'rtl' : 'ltr'}
+            dir={isRtl ? 'rtl' : 'ltr'}
             className="px-4 py-2 bg-[#090d16] border-b border-slate-800/80 flex items-center justify-between gap-2 text-[11px]"
           >
             <span className="text-slate-400 flex items-center gap-1.5 truncate">
               <MapPin className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-              {lang === 'ar' ? `مكانك الحالي: ${pageCtx.title}` : `Current page: ${pageCtx.title}`}
+              {ui.currentPage}: {pageCtx.title}
             </span>
             <button
               type="button"
               onClick={explainCurrentPage}
               className="text-cyan-300 hover:underline font-semibold whitespace-nowrap shrink-0"
             >
-              {lang === 'ar' ? 'اشرحلي هنا؟' : 'Explain here'}
+              {ui.explainHere}
             </button>
           </div>
 
@@ -396,17 +405,17 @@ export default function StoreAssistant() {
             {busy && (
               <div className="flex items-center gap-2 text-xs text-slate-400">
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-400" />
-                {lang === 'ar' ? 'بدورلك في المتجر…' : 'Searching catalog…'}
+                {ui.searching}
               </div>
             )}
           </div>
 
           {/* Quick Actions + Guided Tours */}
           <div
-            dir={lang === 'ar' ? 'rtl' : 'ltr'}
+            dir={isRtl ? 'rtl' : 'ltr'}
             className="px-3 py-2 border-t border-slate-800/80 bg-[#0b1120] flex gap-1.5 overflow-x-auto"
           >
-            {QUICK_QUESTIONS[lang].map((q) => (
+            {quickList.map((q) => (
               <button
                 key={q.label}
                 type="button"
@@ -417,7 +426,13 @@ export default function StoreAssistant() {
                 }}
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#111827] border border-slate-700 hover:border-cyan-500/50 text-[11px] text-slate-200 whitespace-nowrap shrink-0"
               >
-                {q.tour ? <Compass className="w-3 h-3 text-violet-300" /> : q.query ? <Sparkles className="w-3 h-3 text-cyan-300" /> : <ShieldCheck className="w-3 h-3 text-emerald-300" />}
+                {q.tour ? (
+                  <Compass className="w-3 h-3 text-violet-300" />
+                ) : q.query ? (
+                  <Sparkles className="w-3 h-3 text-cyan-300" />
+                ) : (
+                  <ShieldCheck className="w-3 h-3 text-emerald-300" />
+                )}
                 {q.label}
               </button>
             ))}
@@ -437,7 +452,7 @@ export default function StoreAssistant() {
               onChange={(e) => setInput(e.target.value)}
               dir="auto"
               maxLength={400}
-              placeholder={lang === 'ar' ? 'اسألني عن أي ميزة أو اطلب لعبة بميزانيتك…' : 'Ask how a feature works or request a game…'}
+              placeholder={ui.placeholder}
               className="flex-1 px-3.5 py-2 rounded-xl bg-[#111827] border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
             />
             <button

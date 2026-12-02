@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { SettingsProvider } from './context/SettingsContext';
 import { ToastProvider } from './context/ToastContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -21,21 +22,24 @@ import SquadBundlesPage from './modules/storefront/SquadBundlesPage';
 import TradeInPage from './modules/storefront/TradeInPage';
 import CheckoutPlaceholderPage from './modules/checkout/CheckoutPlaceholderPage';
 import AdminBIPage from './modules/admin_bi/AdminBIPage';
+import SettingsPage from './modules/settings/SettingsPage';
 
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <ToastProvider>
-          <div className="min-h-screen flex flex-col bg-[#090d16] text-slate-100">
-            <Navbar />
-            <main className="flex-1">
-              <Routes>
-                {/* === ROLE 1 ROUTES (Integration, Security, Serial Vault, Gamepad Lab) === */}
-                <Route path="/" element={<HomePage />} />
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/register" element={<RegisterPage />} />
-                <Route path="/vault/check" element={<PublicSerialCheckPage />} />
+      <SettingsProvider>
+        <AuthProvider>
+          <ToastProvider>
+            <div className="min-h-screen flex flex-col bg-[#090d16] text-slate-100">
+              <Navbar />
+              <main className="flex-1">
+                <Routes>
+                  {/* === ROLE 1 ROUTES (Integration, Security, Serial Vault, Gamepad Lab) === */}
+                  <Route path="/" element={<HomePage />} />
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/register" element={<RegisterPage />} />
+                  <Route path="/settings" element={<SettingsPage />} />
+                  <Route path="/vault/check" element={<PublicSerialCheckPage />} />
                 <Route
                   path="/vault/my-devices"
                   element={
@@ -68,10 +72,11 @@ export default function App() {
               </Routes>
             </main>
             <Footer />
-            <StoreAssistant />
-          </div>
-        </ToastProvider>
-      </AuthProvider>
+              <StoreAssistant />
+            </div>
+          </ToastProvider>
+        </AuthProvider>
+      </SettingsProvider>
     </BrowserRouter>
   );
 }

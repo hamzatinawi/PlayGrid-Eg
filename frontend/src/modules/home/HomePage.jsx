@@ -18,12 +18,17 @@ import {
 } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import { useSettings } from '../../context/SettingsContext';
 import RecommendationWidget from '../admin_bi/RecommendationWidget';
 
 export default function HomePage() {
   const { user } = useAuth();
+  const { t, langMeta } = useSettings();
   const [health, setHealth] = useState(null);
   const [featured, setFeatured] = useState([]);
+
+  const h = t.home;
+  const n = t.nav;
 
   useEffect(() => {
     api
@@ -37,96 +42,48 @@ export default function HomePage() {
       .catch(() => setFeatured([]));
   }, []);
 
-  const pillars = [
-    {
-      title: 'Local EGP Pricing',
-      desc: 'New & verified pre-owned games, consoles & DualSense gear.',
-      icon: Store,
-      tone: 'text-cyan-400',
-    },
-    {
-      title: 'Anti-Theft Serial Vault',
-      desc: 'SHA-256 ledger check & 6-digit OTP ownership transfer.',
-      icon: ShieldCheck,
-      tone: 'text-emerald-400',
-    },
-    {
-      title: 'Live 3s Gamepad Lab',
-      desc: 'Browser stick-drift diagnostics & verifiable QR certificates.',
-      icon: Cpu,
-      tone: 'text-violet-400',
-    },
-    {
-      title: 'Squads & Trade-In',
-      desc: 'Save 8%–15% with friends or trade in gear for instant credit.',
-      icon: Users,
-      tone: 'text-amber-400',
-    },
+  const pillarIcons = [
+    { icon: Store, tone: 'text-cyan-400' },
+    { icon: ShieldCheck, tone: 'text-emerald-400' },
+    { icon: Cpu, tone: 'text-violet-400' },
+    { icon: Users, tone: 'text-amber-400' },
   ];
 
-  const journeySteps = [
-    {
-      step: '01',
-      title: 'Shop & Compare',
-      desc: 'Browse games, consoles, and accessories in EGP with bilingual search, 3D inspection, and side-by-side compare.',
-      to: '/store',
-      cta: 'Browse Storefront',
-      icon: <Store className="w-5 h-5 text-cyan-400" />,
-    },
-    {
-      step: '02',
-      title: 'Save with Squads & Trade-In',
-      desc: 'Team up with friends for 8%–15% Squad Bundle discounts or estimate instant EGP credit for old hardware.',
-      to: '/squad-bundles',
-      cta: 'Explore Deals',
-      icon: <Users className="w-5 h-5 text-violet-400" />,
-    },
-    {
-      step: '03',
-      title: 'Verify Before Buying Used',
-      desc: 'Check any PS5/PS4 serial against our anti-theft SHA-256 ledger and test DualSense stick drift live.',
-      to: '/vault/check',
-      cta: 'Check a Serial',
-      icon: <ShieldCheck className="w-5 h-5 text-emerald-400" />,
-    },
-    {
-      step: '04',
-      title: 'Protect & Transfer Gear',
-      desc: 'Register your devices in My Vault, log authorized repairs, and safely transfer ownership via 6-digit OTP.',
-      to: '/vault/my-devices',
-      cta: 'Open My Vault',
-      icon: <Shield className="w-5 h-5 text-sky-400" />,
-    },
+  const stepMeta = [
+    { step: '01', to: '/store', icon: <Store className="w-5 h-5 text-cyan-400" /> },
+    { step: '02', to: '/squad-bundles', icon: <Users className="w-5 h-5 text-violet-400" /> },
+    { step: '03', to: '/vault/check', icon: <ShieldCheck className="w-5 h-5 text-emerald-400" /> },
+    { step: '04', to: '/vault/my-devices', icon: <Shield className="w-5 h-5 text-sky-400" /> },
   ];
 
   const shoppingModules = [
     {
-      title: 'Storefront Catalog',
-      desc: 'Bilingual Arabic/English catalog search, PEGI/platform/condition filters, 3D viewer, wishlist & verified reviews.',
+      title: n.storefront,
+      desc: h.steps[0].desc,
       to: '/store',
       badge: 'LIVE · EGP CATALOG',
       icon: <Store className="w-6 h-6 text-cyan-400" />,
       accent: 'hover:border-cyan-500/50',
     },
     {
-      title: 'Squad Split Bundles',
-      desc: 'Create or join 2–4 player group bundles with automatic 8% / 12% / 15% tiered discounts and shareable invite codes.',
+      title: n.squadTitle,
+      desc: n.squadDesc,
       to: '/squad-bundles',
       badge: 'GROUP SAVINGS',
       icon: <Users className="w-6 h-6 text-violet-400" />,
       accent: 'hover:border-violet-500/50',
     },
     {
-      title: 'Instant EGP Trade-In',
-      desc: 'Get an instant EGP valuation with Gamepad Lab condition bonuses (+15% Grade A) and stolen-serial protection.',
+      title: n.tradeTitle,
+      desc: n.tradeDesc,
       to: '/trade-in',
       badge: 'INSTANT CREDIT',
       icon: <ArrowRightLeft className="w-6 h-6 text-emerald-400" />,
       accent: 'hover:border-emerald-500/50',
     },
     {
-      title: 'Cart & Checkout',
-      desc: 'Review your cart and trade-in credit. Full COD, InstaPay, Vodafone Cash & QR PDF invoice flow (Role 3 handoff).',
+      title: n.checkout,
+      desc: 'COD, InstaPay, Vodafone Cash & QR PDF invoice flow (Role 3 handoff).',
       to: '/checkout',
       badge: 'CHECKOUT FLOW',
       icon: <ShoppingBag className="w-6 h-6 text-slate-300" />,
@@ -136,24 +93,24 @@ export default function HomePage() {
 
   const safetyModules = [
     {
-      title: 'Public Serial Checker',
-      desc: 'Instant anti-theft passport verification for PS5, PS4 & DualSense hardware before buying secondhand in Egypt.',
+      title: n.serialTitle,
+      desc: n.serialDesc,
       to: '/vault/check',
       badge: 'PUBLIC · SHA-256 VERIFIED',
       icon: <ShieldCheck className="w-6 h-6 text-emerald-400" />,
       accent: 'hover:border-emerald-500/50',
     },
     {
-      title: 'Live Gamepad Lab',
-      desc: 'Web Gamepad API telemetry, interactive DualSense SVG, 3-second stick drift radar & verifiable QR certificates.',
+      title: n.gamepadTitle,
+      desc: n.gamepadDesc,
       to: '/gamepad-lab',
       badge: 'HARDWARE DIAGNOSTICS',
       icon: <Cpu className="w-6 h-6 text-violet-400" />,
       accent: 'hover:border-violet-500/50',
     },
     {
-      title: 'My Console Vault',
-      desc: 'Register serials, log authorized maintenance, report theft, and execute 6-digit OTP ownership transfers.',
+      title: n.vaultTitle,
+      desc: n.vaultDesc,
       to: '/vault/my-devices',
       badge: 'CRYPTOGRAPHIC LEDGER',
       icon: <Shield className="w-6 h-6 text-cyan-400" />,
@@ -163,14 +120,14 @@ export default function HomePage() {
 
   const staffModules = [
     {
-      title: 'Admin BI & Analytics',
-      desc: 'Executive GMV & revenue charts, low-stock alerts, orders/returns workflow, CSV export, Arabic/English recommender & search-gap radar.',
+      title: n.adminBi,
+      desc: 'GMV & revenue charts, low-stock alerts, orders/returns workflow, CSV export, Arabic/English recommender & search-gap radar.',
       to: '/admin/bi',
       badge: 'LIVE · SUPER ADMIN & INVENTORY',
       icon: <BarChart3 className="w-5 h-5 text-amber-400" />,
     },
     {
-      title: 'Admin Security & Audit',
+      title: n.securityCenter,
       desc: 'Super Admin ledger integrity verifier with live raw-SQL tamper simulation & searchable CSV audit trail.',
       to: '/admin/security',
       badge: 'LIVE · SUPER ADMIN ONLY',
@@ -179,7 +136,7 @@ export default function HomePage() {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-12">
+    <div dir={langMeta.dir} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-12">
       {/* Split Flagship Hero */}
       <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#111827] via-[#0e1525] to-[#090d16] border border-slate-800 p-7 sm:p-11 shadow-2xl">
         <div className="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none" />
@@ -190,7 +147,7 @@ export default function HomePage() {
             <div className="inline-flex flex-wrap items-center gap-2.5">
               <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-semibold">
                 <Activity className="w-3.5 h-3.5" />
-                PlayGrid EG · Verified Gaming Marketplace
+                {h.pill}
               </span>
               {health && (
                 <span
@@ -201,29 +158,27 @@ export default function HomePage() {
                   }`}
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  Live · {health.vault_ledger_blocks ?? 0} Vault Blocks
+                  Live · {health.vault_ledger_blocks ?? 0} {h.liveBlocks}
                 </span>
               )}
             </div>
 
             <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.12]">
-              Shop Verified Games &amp;{' '}
+              {h.heroTitlePrefix}{' '}
               <span className="bg-gradient-to-r from-cyan-400 to-violet-400 bg-clip-text text-transparent">
-                Trust Every Console
+                {h.heroTitleAccent}
               </span>
               .
             </h1>
 
-            <p className="text-slate-300 text-base sm:text-lg leading-relaxed max-w-2xl">
-              Buy PS5 &amp; PS4 gear in EGP, split bundles with friends, trade in hardware for instant credit, and verify secondhand serials &amp; controller drift before you pay.
-            </p>
+            <p className="text-slate-300 text-base sm:text-lg leading-relaxed max-w-2xl">{h.heroDesc}</p>
 
             <div className="flex flex-wrap gap-3 pt-1">
               <Link
                 to="/store"
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white font-semibold text-sm shadow-lg shadow-cyan-500/15 transition-all"
               >
-                Browse Storefront
+                {h.ctaStore}
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <a
@@ -231,48 +186,52 @@ export default function HomePage() {
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/40 text-violet-200 font-semibold text-sm transition-colors"
               >
                 <Sparkles className="w-4 h-4 text-violet-300" />
-                Smart Game Finder
+                {h.ctaFinder}
               </a>
               <Link
                 to="/vault/check"
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-100 font-semibold text-sm transition-colors"
               >
-                Verify a Console Serial
+                {h.ctaSerial}
               </Link>
               <Link
                 to="/gamepad-lab"
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-100 font-semibold text-sm transition-colors"
               >
-                Test Gamepad Drift
+                {h.ctaGamepad}
               </Link>
               <Link
                 to={user ? '/vault/my-devices' : '/login'}
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-transparent hover:bg-slate-800/60 border border-slate-700 text-cyan-300 font-semibold text-sm transition-colors"
               >
-                {user ? 'My Console Vault' : 'Sign In / Demo'}
+                {user ? h.ctaVault : h.ctaLogin}
               </Link>
             </div>
           </div>
 
           {/* Guarantee Bento Grid */}
           <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {pillars.map(({ title, desc, icon: Icon, tone }) => (
-              <div
-                key={title}
-                className="p-4 rounded-2xl bg-[#090d16]/85 border border-slate-800/90 space-y-2 backdrop-blur-sm"
-              >
-                <div className="w-9 h-9 rounded-xl bg-[#111827] border border-slate-800 flex items-center justify-center">
-                  <Icon className={`w-4 h-4 ${tone}`} />
+            {h.pillars.map((p, idx) => {
+              const Icon = pillarIcons[idx]?.icon || Store;
+              const tone = pillarIcons[idx]?.tone || 'text-cyan-400';
+              return (
+                <div
+                  key={p.title}
+                  className="p-4 rounded-2xl bg-[#090d16]/85 border border-slate-800/90 space-y-2 backdrop-blur-sm"
+                >
+                  <div className="w-9 h-9 rounded-xl bg-[#111827] border border-slate-800 flex items-center justify-center">
+                    <Icon className={`w-4 h-4 ${tone}`} />
+                  </div>
+                  <h2 className="text-sm font-bold text-white">{p.title}</h2>
+                  <p className="text-xs text-slate-400 leading-relaxed">{p.desc}</p>
                 </div>
-                <h2 className="text-sm font-bold text-white">{title}</h2>
-                <p className="text-xs text-slate-400 leading-relaxed">{desc}</p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* Smart Game Finder (Role 4 PG-404 customer widget — right below hero) */}
+      {/* Smart Game Finder */}
       <div id="smart-finder" className="scroll-mt-20">
         <RecommendationWidget />
       </div>
@@ -282,14 +241,14 @@ export default function HomePage() {
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-xl font-bold text-white">Featured in Store</h2>
-              <p className="text-xs text-slate-400">Popular games, consoles &amp; verified pre-owned gear ready in EGP</p>
+              <h2 className="text-xl font-bold text-white">{h.featuredTitle}</h2>
+              <p className="text-xs text-slate-400">{h.featuredSub}</p>
             </div>
             <Link
               to="/store"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-400 hover:text-cyan-300"
             >
-              View Full Catalog <ArrowRight className="w-3.5 h-3.5" />
+              {h.viewAll} <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
@@ -341,7 +300,7 @@ export default function HomePage() {
                       {p.price_egp.toLocaleString()} EGP
                     </span>
                     <span className="inline-flex items-center gap-1 text-xs font-semibold text-cyan-400">
-                      Inspect <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                      {h.inspect} <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                     </span>
                   </div>
                 </Link>
@@ -356,41 +315,44 @@ export default function HomePage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xl font-bold text-white flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-cyan-400" />
-            New Here? Start in 4 Simple Steps
+            {h.guideTitle}
           </h2>
-          <span className="text-xs font-mono text-slate-400">CUSTOMER GUIDE</span>
+          <span className="text-xs font-mono text-slate-400">{h.guideTag}</span>
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {journeySteps.map((item) => (
-            <Link
-              key={item.step}
-              to={item.to}
-              className="group p-5 rounded-2xl bg-[#111827]/80 border border-slate-800 hover:border-cyan-500/40 transition-all flex flex-col justify-between gap-4"
-            >
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <div className="w-9 h-9 rounded-xl bg-[#090d16] border border-slate-800 flex items-center justify-center">
-                    {item.icon}
+          {h.steps.map((item, idx) => {
+            const meta = stepMeta[idx];
+            return (
+              <Link
+                key={meta.step}
+                to={meta.to}
+                className="group p-5 rounded-2xl bg-[#111827]/80 border border-slate-800 hover:border-cyan-500/40 transition-all flex flex-col justify-between gap-4"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <div className="w-9 h-9 rounded-xl bg-[#090d16] border border-slate-800 flex items-center justify-center">
+                      {meta.icon}
+                    </div>
+                    <span className="text-xs font-mono font-bold text-slate-500">STEP {meta.step}</span>
                   </div>
-                  <span className="text-xs font-mono font-bold text-slate-500">STEP {item.step}</span>
+                  <h3 className="text-base font-bold text-white group-hover:text-cyan-300 transition-colors">
+                    {item.title}
+                  </h3>
+                  <p className="text-xs text-slate-400 leading-relaxed">{item.desc}</p>
                 </div>
-                <h3 className="text-base font-bold text-white group-hover:text-cyan-300 transition-colors">
-                  {item.title}
-                </h3>
-                <p className="text-xs text-slate-400 leading-relaxed">{item.desc}</p>
-              </div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-400">
-                {item.cta} <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-              </span>
-            </Link>
-          ))}
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-400">
+                  {item.cta} <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                </span>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
       {/* Shopping & Deals */}
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xl font-bold text-white">Shop, Split &amp; Trade-In</h2>
+          <h2 className="text-xl font-bold text-white">{h.shopSection}</h2>
           <span className="text-xs font-mono text-cyan-400">STOREFRONT &amp; DEALS</span>
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -413,7 +375,7 @@ export default function HomePage() {
                 <p className="text-xs text-slate-400 leading-relaxed">{mod.desc}</p>
               </div>
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-400">
-                Open <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                {h.inspect} <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
               </span>
             </Link>
           ))}
@@ -423,7 +385,7 @@ export default function HomePage() {
       {/* Hardware Safety & Labs */}
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xl font-bold text-white">Hardware Verification &amp; Anti-Theft Vault</h2>
+          <h2 className="text-xl font-bold text-white">{h.safetySection}</h2>
           <span className="text-xs font-mono text-emerald-400">TRUST &amp; DIAGNOSTICS</span>
         </div>
         <div className="grid md:grid-cols-3 gap-5">
@@ -446,7 +408,7 @@ export default function HomePage() {
                 <p className="text-xs text-slate-400 leading-relaxed">{mod.desc}</p>
               </div>
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-400">
-                Open Tool <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                {h.inspect} <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
               </span>
             </Link>
           ))}
@@ -456,7 +418,7 @@ export default function HomePage() {
       {/* Staff & Operations Strip */}
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-bold text-white">Staff &amp; Operations Dashboards</h2>
+          <h2 className="text-lg font-bold text-white">{h.staffSection}</h2>
           <span className="text-xs font-mono text-amber-400">SUPER ADMIN &amp; INVENTORY ROLES</span>
         </div>
         <div className="grid md:grid-cols-2 gap-4">

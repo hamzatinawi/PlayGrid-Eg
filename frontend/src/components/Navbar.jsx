@@ -3,12 +3,15 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRightLeft,
   BarChart3,
+  Check,
   ChevronDown,
   Cpu,
   Gamepad2,
+  Globe,
   Lock,
   LogOut,
   Menu,
+  Settings,
   Shield,
   ShieldCheck,
   ShoppingBag,
@@ -18,6 +21,8 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useSettings } from '../context/SettingsContext';
+import { SUPPORTED_LANGUAGES } from '../i18n/translations';
 import { useStorefrontState } from '../modules/storefront/storefrontState';
 
 const LINK_BASE =
@@ -31,7 +36,7 @@ function navLinkClass({ isActive }) {
   }`;
 }
 
-function NavDropdown({ id, label, icon: Icon, items, openMenu, setOpenMenu }) {
+function NavDropdown({ id, label, icon: Icon, items, openMenu, setOpenMenu, isRtl }) {
   const { pathname } = useLocation();
   const isOpen = openMenu === id;
   const hasActiveChild = items.some((item) => pathname === item.to || pathname.startsWith(`${item.to}/`));
@@ -57,6 +62,7 @@ function NavDropdown({ id, label, icon: Icon, items, openMenu, setOpenMenu }) {
       {isOpen && (
         <div
           role="menu"
+          dir={isRtl ? 'rtl' : 'ltr'}
           className="absolute left-0 mt-2 w-72 rounded-2xl bg-[#111827] border border-slate-700/80 shadow-2xl p-2 space-y-1 z-50"
         >
           {items.map(({ to, title, desc, icon: ItemIcon, tone = 'text-cyan-400' }) => (
@@ -86,49 +92,9 @@ function NavDropdown({ id, label, icon: Icon, items, openMenu, setOpenMenu }) {
   );
 }
 
-const DEALS_ITEMS = [
-  {
-    to: '/squad-bundles',
-    title: 'Squad Split Bundles',
-    desc: 'Split multi-copy packs with friends & save 8%–15%',
-    icon: Users,
-    tone: 'text-violet-400',
-  },
-  {
-    to: '/trade-in',
-    title: 'Instant EGP Trade-In',
-    desc: 'Estimate trade-in value & apply credit to your order',
-    icon: ArrowRightLeft,
-    tone: 'text-emerald-400',
-  },
-];
-
-const TRUST_ITEMS = [
-  {
-    to: '/vault/check',
-    title: 'Public Serial Checker',
-    desc: 'Verify console anti-theft passport before buying used',
-    icon: ShieldCheck,
-    tone: 'text-emerald-400',
-  },
-  {
-    to: '/gamepad-lab',
-    title: 'Live Gamepad Lab',
-    desc: 'Test stick drift in 3s & generate QR health certificates',
-    icon: Cpu,
-    tone: 'text-violet-400',
-  },
-  {
-    to: '/vault/my-devices',
-    title: 'My Console Vault',
-    desc: 'Register your gear, log repairs & OTP-transfer ownership',
-    icon: Shield,
-    tone: 'text-cyan-400',
-  },
-];
-
 export default function Navbar() {
   const { user, logout } = useAuth();
+  const { language, langMeta, t, setLanguage } = useSettings();
   const { cartCount, tradeInCreditEgp } = useStorefrontState();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -137,6 +103,19 @@ export default function Navbar() {
   const navRef = useRef(null);
 
   const isStaff = user?.role === 'super_admin' || user?.role === 'inventory_manager';
+  const isRtl = langMeta.dir === 'rtl';
+  const n = t.nav;
+
+  const dealsItems = [
+    { to: '/squad-bundles', title: n.squadTitle, desc: n.squadDesc, icon: Users, tone: 'text-violet-400' },
+    { to: '/trade-in', title: n.tradeTitle, desc: n.tradeDesc, icon: ArrowRightLeft, tone: 'text-emerald-400' },
+  ];
+
+  const trustItems = [
+    { to: '/vault/check', title: n.serialTitle, desc: n.serialDesc, icon: ShieldCheck, tone: 'text-emerald-400' },
+    { to: '/gamepad-lab', title: n.gamepadTitle, desc: n.gamepadDesc, icon: Cpu, tone: 'text-violet-400' },
+    { to: '/vault/my-devices', title: n.vaultTitle, desc: n.vaultDesc, icon: Shield, tone: 'text-cyan-400' },
+  ];
 
   useEffect(() => {
     setOpenMenu(null);
@@ -172,7 +151,7 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#090d16]/90 backdrop-blur-xl print:hidden">
-      <div ref={navRef} className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div ref={navRef} className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2.5">
         <Link to="/" className="flex items-center gap-2 shrink-0 whitespace-nowrap">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-violet-600 flex items-center justify-center shadow-[0_0_20px_rgba(6,182,212,0.35)]">
             <Gamepad2 className="w-5 h-5 text-white" />
@@ -187,38 +166,40 @@ export default function Navbar() {
           </div>
         </Link>
 
-        {/* Desktop Nav — clean customer-first grouping */}
+        {/* Desktop Nav */}
         <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-1 min-w-0">
           <NavLink to="/store" className={navLinkClass}>
             <Store className="w-3.5 h-3.5 shrink-0" />
-            Storefront
+            {n.storefront}
           </NavLink>
 
           <NavDropdown
             id="deals"
-            label="Deals & Trade-In"
+            label={n.deals}
             icon={Users}
-            items={DEALS_ITEMS}
+            items={dealsItems}
             openMenu={openMenu}
             setOpenMenu={setOpenMenu}
+            isRtl={isRtl}
           />
 
           <NavDropdown
             id="trust"
-            label="Verify & Safety"
+            label={n.verify}
             icon={ShieldCheck}
-            items={TRUST_ITEMS}
+            items={trustItems}
             openMenu={openMenu}
             setOpenMenu={setOpenMenu}
+            isRtl={isRtl}
           />
 
           <NavLink
             to="/checkout"
             className={navLinkClass}
-            title={tradeInCreditEgp > 0 ? `Trade-in credit active: ${tradeInCreditEgp} EGP` : 'Cart & Checkout'}
+            title={tradeInCreditEgp > 0 ? `Trade-in credit active: ${tradeInCreditEgp} EGP` : n.checkout}
           >
             <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
-            Checkout
+            {n.checkout}
             {cartCount > 0 && (
               <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-cyan-500 text-slate-950">
                 {cartCount}
@@ -231,22 +212,85 @@ export default function Navbar() {
               <span className="h-5 w-px bg-slate-800 mx-1" aria-hidden="true" />
               <NavLink to="/admin/bi" className={navLinkClass}>
                 <BarChart3 className="w-3.5 h-3.5 shrink-0 text-amber-400" />
-                Admin BI
+                {n.adminBi}
               </NavLink>
               {user?.role === 'super_admin' && (
                 <NavLink to="/admin/security" className={navLinkClass}>
                   <Lock className="w-3.5 h-3.5 shrink-0 text-amber-400" />
-                  Security Center
+                  {n.securityCenter}
                 </NavLink>
               )}
             </>
           )}
         </nav>
 
-        {/* Auth Actions */}
+        {/* Language Picker + Settings + Auth */}
         <div className="hidden lg:flex items-center gap-2 shrink-0 whitespace-nowrap">
+          {/* Language Dropdown */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setOpenMenu(openMenu === 'lang' ? null : 'lang')}
+              aria-expanded={openMenu === 'lang'}
+              aria-haspopup="menu"
+              aria-label={n.language}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#111827] hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-slate-200 transition-colors"
+            >
+              <Globe className="w-3.5 h-3.5 text-cyan-400" />
+              <span className="font-mono">{langMeta.short}</span>
+              <ChevronDown className={`w-3 h-3 text-slate-400 transition-transform ${openMenu === 'lang' ? 'rotate-180' : ''}`} />
+            </button>
+
+            {openMenu === 'lang' && (
+              <div
+                role="menu"
+                className="absolute right-0 mt-2 w-48 rounded-2xl bg-[#111827] border border-slate-700/80 shadow-2xl p-1.5 space-y-0.5 z-50"
+              >
+                {SUPPORTED_LANGUAGES.map((l) => {
+                  const active = language === l.code;
+                  return (
+                    <button
+                      key={l.code}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setLanguage(l.code);
+                        setOpenMenu(null);
+                      }}
+                      className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-colors ${
+                        active ? 'bg-cyan-500/15 text-cyan-300 font-bold' : 'text-slate-200 hover:bg-slate-800'
+                      }`}
+                    >
+                      <span>{l.nativeName}</span>
+                      <span className="flex items-center gap-1.5 font-mono text-[10px] text-slate-400">
+                        {l.short}
+                        {active && <Check className="w-3.5 h-3.5 text-cyan-400" />}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Settings Link */}
+          <NavLink
+            to="/settings"
+            aria-label={n.settings}
+            title={n.settings}
+            className={({ isActive }) =>
+              `p-2 rounded-xl border transition-colors ${
+                isActive
+                  ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40'
+                  : 'bg-[#111827] text-slate-300 hover:text-white border-slate-700/80 hover:bg-slate-800'
+              }`
+            }
+          >
+            <Settings className="w-4 h-4" />
+          </NavLink>
+
           {user ? (
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2 pl-1">
               <div className="text-right">
                 <p className="text-xs font-semibold text-white leading-none whitespace-nowrap">{user.full_name}</p>
                 <p className="text-[10px] font-mono text-cyan-400 uppercase mt-1 whitespace-nowrap">
@@ -259,7 +303,7 @@ export default function Navbar() {
                 className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 whitespace-nowrap transition-colors"
               >
                 <LogOut className="w-3.5 h-3.5 shrink-0" />
-                Sign Out
+                {n.signOut}
               </button>
             </div>
           ) : (
@@ -268,84 +312,109 @@ export default function Navbar() {
                 to="/login"
                 className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 whitespace-nowrap transition-colors"
               >
-                Sign In
+                {n.signIn}
               </Link>
               <Link
                 to="/register"
                 className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-cyan-500 to-violet-600 text-white shadow-md hover:from-cyan-400 hover:to-violet-500 whitespace-nowrap transition-all"
               >
-                Create Account
+                {n.createAccount}
               </Link>
             </div>
           )}
         </div>
 
-        {/* Mobile Toggle */}
-        <button
-          type="button"
-          onClick={() => setMobileOpen(!mobileOpen)}
-          className="lg:hidden p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300"
-          aria-label="Toggle Menu"
-        >
-          {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
+        {/* Mobile Controls */}
+        <div className="lg:hidden flex items-center gap-2">
+          <select
+            value={language}
+            onChange={(e) => setLanguage(e.target.value)}
+            aria-label={n.language}
+            className="px-2 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-mono text-cyan-300"
+          >
+            {SUPPORTED_LANGUAGES.map((l) => (
+              <option key={l.code} value={l.code}>
+                {l.short}
+              </option>
+            ))}
+          </select>
+          <NavLink
+            to="/settings"
+            aria-label={n.settings}
+            className="p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300"
+          >
+            <Settings className="w-4 h-4" />
+          </NavLink>
+          <button
+            type="button"
+            onClick={() => setMobileOpen(!mobileOpen)}
+            className="p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300"
+            aria-label="Toggle Menu"
+          >
+            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
       </div>
 
-      {/* Mobile Drawer — categorized for easy scanning */}
+      {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="lg:hidden border-t border-slate-800 bg-[#0d1424] px-4 py-4 space-y-4">
+        <div dir={isRtl ? 'rtl' : 'ltr'} className="lg:hidden border-t border-slate-800 bg-[#0d1424] px-4 py-4 space-y-4">
           <div className="space-y-1.5">
-            <p className="text-[10px] font-mono uppercase tracking-wider text-slate-500 px-1">Shop &amp; Deals</p>
+            <p className="text-[10px] font-mono uppercase tracking-wider text-slate-500 px-1">{n.shopGroup}</p>
             <div className="grid grid-cols-2 gap-2">
               <NavLink to="/store" className={navLinkClass}>
                 <Store className="w-3.5 h-3.5 shrink-0" />
-                Storefront
+                {n.storefront}
               </NavLink>
               <NavLink to="/squad-bundles" className={navLinkClass}>
                 <Users className="w-3.5 h-3.5 shrink-0" />
-                Squads
+                {n.squadTitle}
               </NavLink>
               <NavLink to="/trade-in" className={navLinkClass}>
                 <ArrowRightLeft className="w-3.5 h-3.5 shrink-0" />
-                Trade-In
+                {n.tradeTitle}
               </NavLink>
               <NavLink to="/checkout" className={navLinkClass}>
                 <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
-                Checkout {cartCount > 0 ? `(${cartCount})` : ''}
+                {n.checkout} {cartCount > 0 ? `(${cartCount})` : ''}
               </NavLink>
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <p className="text-[10px] font-mono uppercase tracking-wider text-slate-500 px-1">Verify &amp; Safety</p>
+            <p className="text-[10px] font-mono uppercase tracking-wider text-slate-500 px-1">{n.verifyGroup}</p>
             <div className="grid grid-cols-2 gap-2">
               <NavLink to="/vault/check" className={navLinkClass}>
                 <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                Serial Checker
+                {n.serialTitle}
               </NavLink>
               <NavLink to="/gamepad-lab" className={navLinkClass}>
                 <Cpu className="w-3.5 h-3.5 shrink-0" />
-                Gamepad Lab
+                {n.gamepadTitle}
               </NavLink>
               <NavLink to="/vault/my-devices" className={navLinkClass}>
                 <Shield className="w-3.5 h-3.5 shrink-0" />
-                My Vault
+                {n.vaultTitle}
+              </NavLink>
+              <NavLink to="/settings" className={navLinkClass}>
+                <Settings className="w-3.5 h-3.5 shrink-0" />
+                {n.settings}
               </NavLink>
             </div>
           </div>
 
           {isStaff && (
             <div className="space-y-1.5">
-              <p className="text-[10px] font-mono uppercase tracking-wider text-amber-400/90 px-1">Staff Tools</p>
+              <p className="text-[10px] font-mono uppercase tracking-wider text-amber-400/90 px-1">{n.staffGroup}</p>
               <div className="grid grid-cols-2 gap-2">
                 <NavLink to="/admin/bi" className={navLinkClass}>
                   <BarChart3 className="w-3.5 h-3.5 shrink-0 text-amber-400" />
-                  Admin BI
+                  {n.adminBi}
                 </NavLink>
                 {user?.role === 'super_admin' && (
                   <NavLink to="/admin/security" className={navLinkClass}>
                     <Lock className="w-3.5 h-3.5 shrink-0 text-amber-400" />
-                    Security Center
+                    {n.securityCenter}
                   </NavLink>
                 )}
               </div>
@@ -364,16 +433,16 @@ export default function Navbar() {
                   onClick={handleLogout}
                   className="px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-semibold text-white"
                 >
-                  Sign Out
+                  {n.signOut}
                 </button>
               </>
             ) : (
               <div className="flex gap-2 w-full">
                 <Link to="/login" className="flex-1 text-center py-2 rounded-lg bg-slate-800 text-xs font-semibold">
-                  Sign In
+                  {n.signIn}
                 </Link>
                 <Link to="/register" className="flex-1 text-center py-2 rounded-lg bg-cyan-500 text-slate-950 text-xs font-bold">
-                  Create Account
+                  {n.createAccount}
                 </Link>
               </div>
             )}
