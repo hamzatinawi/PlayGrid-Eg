@@ -26,7 +26,7 @@ import { SUPPORTED_LANGUAGES } from '../i18n/translations';
 import { useStorefrontState } from '../modules/storefront/storefrontState';
 
 const LINK_BASE =
-  'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all';
+  'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all';
 
 function navLinkClass({ isActive }) {
   return `${LINK_BASE} ${
@@ -117,6 +117,13 @@ export default function Navbar() {
     { to: '/vault/my-devices', title: n.vaultTitle, desc: n.vaultDesc, icon: Shield, tone: 'text-cyan-400' },
   ];
 
+  const staffItems = [
+    { to: '/admin/bi', title: n.adminBi, desc: 'GMV, Stock, Orders, Returns & Radar', icon: BarChart3, tone: 'text-amber-400' },
+    ...(user?.role === 'super_admin'
+      ? [{ to: '/admin/security', title: n.securityCenter, desc: 'SHA-256 Tamper Lab & Audit Logs', icon: Lock, tone: 'text-amber-400' }]
+      : []),
+  ];
+
   useEffect(() => {
     setOpenMenu(null);
     setMobileOpen(false);
@@ -167,7 +174,7 @@ export default function Navbar() {
         </Link>
 
         {/* Desktop Nav */}
-        <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-1 min-w-0">
+        <nav aria-label="Main navigation" className="hidden xl:flex items-center gap-1 shrink-0">
           <NavLink to="/store" className={navLinkClass}>
             <Store className="w-3.5 h-3.5 shrink-0" />
             {n.storefront}
@@ -209,23 +216,22 @@ export default function Navbar() {
 
           {isStaff && (
             <>
-              <span className="h-5 w-px bg-slate-800 mx-1" aria-hidden="true" />
-              <NavLink to="/admin/bi" className={navLinkClass}>
-                <BarChart3 className="w-3.5 h-3.5 shrink-0 text-amber-400" />
-                {n.adminBi}
-              </NavLink>
-              {user?.role === 'super_admin' && (
-                <NavLink to="/admin/security" className={navLinkClass}>
-                  <Lock className="w-3.5 h-3.5 shrink-0 text-amber-400" />
-                  {n.securityCenter}
-                </NavLink>
-              )}
+              <span className="h-5 w-px bg-slate-800 mx-0.5" aria-hidden="true" />
+              <NavDropdown
+                id="staff"
+                label={n.staffMenu || 'Admin'}
+                icon={BarChart3}
+                items={staffItems}
+                openMenu={openMenu}
+                setOpenMenu={setOpenMenu}
+                isRtl={isRtl}
+              />
             </>
           )}
         </nav>
 
         {/* Language Picker + Settings + Auth */}
-        <div className="hidden lg:flex items-center gap-2 shrink-0 whitespace-nowrap">
+        <div className="hidden xl:flex items-center gap-2 shrink-0 whitespace-nowrap">
           {/* Language Dropdown */}
           <div className="relative">
             <button
@@ -291,9 +297,11 @@ export default function Navbar() {
 
           {user ? (
             <div className="flex items-center gap-2 pl-1">
-              <div className="text-right">
-                <p className="text-xs font-semibold text-white leading-none whitespace-nowrap">{user.full_name}</p>
-                <p className="text-[10px] font-mono text-cyan-400 uppercase mt-1 whitespace-nowrap">
+              <div className="text-right max-w-[140px]">
+                <p className="text-xs font-semibold text-white leading-none truncate" title={user.full_name}>
+                  {user.full_name}
+                </p>
+                <p className="text-[10px] font-mono text-cyan-400 uppercase mt-1 truncate">
                   {user.role.replace(/_/g, ' ')}
                 </p>
               </div>
@@ -324,8 +332,8 @@ export default function Navbar() {
           )}
         </div>
 
-        {/* Mobile Controls */}
-        <div className="lg:hidden flex items-center gap-2">
+        {/* Mobile & Tablet Controls */}
+        <div className="xl:hidden flex items-center gap-2">
           <select
             value={language}
             onChange={(e) => setLanguage(e.target.value)}
@@ -356,9 +364,9 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Mobile Drawer */}
+      {/* Mobile & Tablet Drawer */}
       {mobileOpen && (
-        <div dir={isRtl ? 'rtl' : 'ltr'} className="lg:hidden border-t border-slate-800 bg-[#0d1424] px-4 py-4 space-y-4">
+        <div dir={isRtl ? 'rtl' : 'ltr'} className="xl:hidden border-t border-slate-800 bg-[#0d1424] px-4 py-4 space-y-4">
           <div className="space-y-1.5">
             <p className="text-[10px] font-mono uppercase tracking-wider text-slate-500 px-1">{n.shopGroup}</p>
             <div className="grid grid-cols-2 gap-2">
