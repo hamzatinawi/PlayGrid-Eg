@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import StoreAssistant from './components/StoreAssistant';
 import ProtectedRoute from './components/ProtectedRoute';
 
 import HomePage from './modules/home/HomePage';
@@ -67,6 +68,7 @@ export default function App() {
               </Routes>
             </main>
             <Footer />
+            <StoreAssistant />
           </div>
         </ToastProvider>
       </AuthProvider>
