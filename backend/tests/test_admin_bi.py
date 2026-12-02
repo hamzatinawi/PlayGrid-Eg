@@ -316,3 +316,14 @@ def test_search_gap_radar_sorted_by_demand(client, test_db_session):
     assert data["total_queries"] == 3
     assert data["total_searches"] == 16
     assert [g["query_text"] for g in data["items"]] == ["fc 26", "gta vi"]
+
+
+def test_orders_csv_export_neutralizes_formulas(client, bi_data, test_db_session):
+    ahmed = test_db_session.query(User).filter(User.email == "ahmed@playgrid.eg").one()
+    ahmed.full_name = "=CMD('calc')"
+    test_db_session.commit()
+
+    headers = login_and_get_headers(client, *ADMIN)
+    resp = client.get("/api/admin/orders/export.csv", headers=headers)
+    assert resp.status_code == 200
+    assert "'=CMD('calc')" in resp.content.decode("utf-8-sig")

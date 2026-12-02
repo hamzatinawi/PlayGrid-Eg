@@ -15,12 +15,13 @@ This document tracks the **company-style Agile/Scrum engineering board** for Pla
 | **PG-106** | Role 1 (Hamza) | Single-URL public sharing (`Vite` `/api` proxy, `allowedHosts: true`, dynamic CORS, QR `window.location.origin`), GitHub Actions CI & templates | ✅ Active on `dev` |
 | **PG-201..204** | Role 2 (Muhammed) | Bilingual Arabic/English catalog search, facets, 2-product compare, persistent wishlist, verified reviews, and live Serial Vault / Gamepad Lab trust badges | ✅ Merged to `dev` (9 Role 2 tests passing) |
 | **PG-205..207** | Role 2 (Muhammed) | True category-aware Three.js 3D showcase (`OrbitControls` + `ResizeObserver` + Real Angles + dynamic hotspots), Squad Split-Cost Bundles (`8%/12%/15%`), Instant Trade-In EGP Calculator, and framed UI / single-line Navbar fixes | ✅ Merged to `dev` (`27/27` pytest + `vite build` clean) |
+| **PG-401..405** | Role 4 (Hazem) | Admin BI Dashboard (`/admin/bi`), GMV/Order KPIs & charts, Low-Stock Alerts, Orders & Returns management + CSV export, Arabic/English Recommendation Engine, and Search-Gap Radar | ✅ Merged to `dev` (`22` Role 4 tests passing) |
 
 ---
 
-## 2. Active Teammate Backlog — Role 3 & Role 4 (Pending Completion)
+## 2. Active Teammate Backlog — Role 3 (Pending Completion)
 
-Teammates should pull `dev`, create a branch matching the ticket, and open a PR into `dev` using `.github/PULL_REQUEST_TEMPLATE.md`. Role 3 and Role 4 remain open until **Lotfi** and **Hazem** complete their implementations.
+Teammates should pull `dev`, create a branch matching the ticket, and open a PR into `dev` using `.github/PULL_REQUEST_TEMPLATE.md`. Role 3 remains open until **Lotfi** completes his implementation.
 
 ### Role 3 — Checkout & Orders (`feat/checkout-orders-pdf`)
 - **`PG-301` Persistent Shopping Cart:** Implement `GET/POST/PATCH/DELETE /api/cart` backed by `cart_items` + slide-over cart drawer with live EGP totals.

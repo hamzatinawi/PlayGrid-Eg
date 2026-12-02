@@ -231,6 +231,14 @@ def list_orders(
     }
 
 
+def _csv_cell(value: Any) -> str:
+    """Neutralize leading spreadsheet formula characters to prevent CSV injection."""
+    text = "" if value is None else str(value)
+    if text and text[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return f"'{text}"
+    return text
+
+
 @admin_router.get("/orders/export.csv")
 def export_orders_csv(
     request: Request,
@@ -244,7 +252,7 @@ def export_orders_csv(
     users = {u.id: u for u in db.query(User).filter(User.id.in_({o.user_id for o in orders})).all()} if orders else {}
 
     buffer = io.StringIO()
-    buffer.write("﻿")  # UTF-8 BOM so Excel renders Arabic names correctly
+    buffer.write("\ufeff")  # UTF-8 BOM so Excel renders Arabic names correctly
     writer = csv.writer(buffer)
     writer.writerow([
         "order_number", "created_at", "status", "customer_name", "customer_email", "city",
@@ -253,14 +261,14 @@ def export_orders_csv(
     for o in orders:
         u = users.get(o.user_id)
         writer.writerow([
-            o.order_number,
-            _iso(o.created_at) or "",
-            o.status,
-            u.full_name if u else "",
-            u.email if u else "",
-            u.city if u else "",
-            o.payment_method,
-            o.payment_reference,
+            _csv_cell(o.order_number),
+            _csv_cell(_iso(o.created_at) or ""),
+            _csv_cell(o.status),
+            _csv_cell(u.full_name if u else ""),
+            _csv_cell(u.email if u else ""),
+            _csv_cell(u.city if u else ""),
+            _csv_cell(o.payment_method),
+            _csv_cell(o.payment_reference),
             sum(it.quantity for it in o.items),
             f"{o.subtotal_egp:.2f}",
             f"{o.discount_egp:.2f}",

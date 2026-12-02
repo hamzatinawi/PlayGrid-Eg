@@ -214,9 +214,9 @@
 - `GET /api/orders/my` & `GET /api/orders/{order_id}/timeline` (step-by-step order timeline)
 - `GET /api/orders/{order_id}/invoice.pdf` (auto-generated EGP PDF invoice with embedded QR code)
 
-### Role 4 — Admin BI & Analytics (`Pending`)
+### Role 4 — Admin BI & Analytics (`Live — Verified`)
 - `GET /api/admin/bi/overview` & `GET /api/admin/bi/revenue-series` (GMV EGP, sales charts, conversion KPIs)
 - `GET /api/admin/bi/low-stock` (critical low-stock inventory alerts)
 - `GET / PATCH /api/admin/orders` & `/api/admin/returns` + `GET /api/admin/orders/export.csv` (orders, returns management & CSV export)
-- `POST /api/recommendations` (linked content/AI game recommendation engine)
+- `POST /api/recommendations` (linked content/AI game recommendation engine) & `GET /api/admin/bi/recommendation-logs` (recommendation telemetry)
 - `GET /api/admin/bi/search-gaps` (missing games demand radar from `search_gaps` table)

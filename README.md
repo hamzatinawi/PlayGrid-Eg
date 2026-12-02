@@ -16,11 +16,12 @@ Playgrid_eg/
 │   │   ├── core/                      # Config, bcrypt + JWT, RBAC guards, audit logger
 │   │   ├── models/                    # Domain-isolated SQLAlchemy models
 │   │   ├── schemas/                   # Pydantic v2 schemas
-│   │   ├── services/                  # Hash chain, OTP, gamepad grading, Role 2 services
+│   │   ├── services/                  # Hash chain, OTP, gamepad grading, Role 2 & Role 4 services
 │   │   └── routers/                   # FastAPI routers mounted under /api
-│   ├── tests/                         # 27 automated pytest cases (Role 1 + Role 2)
+│   ├── tests/                         # 49 automated pytest cases (Roles 1, 2 & 4)
 │   ├── seed.py                        # Core accounts, catalog items, vault devices & cert
-│   └── seed_role2.py                  # Pre-owned listings, trust profiles & squad bundle demo
+│   ├── seed_role2.py                  # Pre-owned listings, trust profiles & squad bundle demo
+│   └── seed_admin_bi_demo.py          # Standalone Admin BI demo orders, returns & search gaps
 └── frontend/
     └── src/modules/                   # auth, vault, gamepad, security, storefront, checkout, admin_bi
 ```
@@ -37,10 +38,11 @@ python -m venv venv
 pip install -r requirements.txt
 python seed.py
 python seed_role2.py
+python seed_admin_bi_demo.py
 uvicorn app.main:app --reload --port 8000
 ```
 - Swagger docs: `http://127.0.0.1:8000/docs`
-- Run all 27 tests:
+- Run all tests:
   ```powershell
   .\venv\Scripts\python.exe -m pytest -v
   ```
@@ -84,7 +86,7 @@ Vite runs with `host: true`, `allowedHosts: true`, and proxies all `/api` reques
 | **Hamza** | Role 1 — Lead, Auth/RBAC, Audit Logs, Serial Vault & Gamepad Lab | Done (18 tests passing) |
 | **Muhammed** | Role 2 — Storefront Catalog, True 3D Viewer, Squad Bundles & Trade-In | Done (9 tests passing) |
 | **Lotfi** | Role 3 — Cart, Checkout Flow, Order Timeline, Coupons & PDF Invoice | Pending completion |
-| **Hazem** | Role 4 — Admin BI Charts, Low-Stock Alerts, Orders/Returns & Search Gaps | Pending completion |
+| **Hazem** | Role 4 — Admin BI Charts, Low-Stock Alerts, Orders/Returns & Search Gaps | Done (22 tests passing) |
 
 ---
 
