@@ -54,7 +54,7 @@ export default function StorefrontPage() {
   const [wishlistIds, setWishlistIds] = useState(new Set());
   const [compareIds, setCompareIds] = useState([]);
   const [compareOpen, setCompareOpen] = useState(false);
-  const [finderOpen, setFinderOpen] = useState(false);
+  const [finderOpen, setFinderOpen] = useState(true);
 
   useEffect(() => {
     if (!user) {

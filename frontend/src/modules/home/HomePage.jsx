@@ -226,6 +226,13 @@ export default function HomePage() {
                 Browse Storefront
                 <ArrowRight className="w-4 h-4" />
               </Link>
+              <a
+                href="#smart-finder"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/40 text-violet-200 font-semibold text-sm transition-colors"
+              >
+                <Sparkles className="w-4 h-4 text-violet-300" />
+                Smart Game Finder
+              </a>
               <Link
                 to="/vault/check"
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-100 font-semibold text-sm transition-colors"
@@ -264,6 +271,11 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Smart Game Finder (Role 4 PG-404 customer widget — right below hero) */}
+      <div id="smart-finder" className="scroll-mt-20">
+        <RecommendationWidget />
+      </div>
 
       {/* Featured Catalog Strip */}
       {featured.length > 0 && (
@@ -338,9 +350,6 @@ export default function HomePage() {
           </div>
         </section>
       )}
-
-      {/* Smart Game Finder (Role 4 PG-404 customer widget) */}
-      <RecommendationWidget />
 
       {/* Customer Journey Guide */}
       <section className="space-y-4">

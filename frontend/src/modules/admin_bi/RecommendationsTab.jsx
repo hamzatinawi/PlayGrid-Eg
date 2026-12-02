@@ -266,7 +266,7 @@ export default function RecommendationsTab() {
 
       <div className="space-y-2">
         <p className="text-[11px] font-mono uppercase tracking-wider text-slate-500">
-          Customer widget preview · RecommendationWidget.jsx (ready for the storefront)
+          Customer widget preview · Live on Home (/) &amp; Storefront (/store)
         </p>
         <RecommendationWidget />
       </div>
