@@ -11,6 +11,7 @@ import {
   Lock,
   LogOut,
   Menu,
+  Package,
   Settings,
   Shield,
   ShieldCheck,
@@ -21,6 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
 import { useSettings } from '../context/SettingsContext';
 import { SUPPORTED_LANGUAGES } from '../i18n/translations';
 import { useStorefrontState } from '../modules/storefront/storefrontState';
@@ -94,8 +96,9 @@ function NavDropdown({ id, label, icon: Icon, items, openMenu, setOpenMenu, isRt
 
 export default function Navbar() {
   const { user, logout } = useAuth();
+  const { itemCount } = useCart();
   const { language, langMeta, t, setLanguage } = useSettings();
-  const { cartCount, tradeInCreditEgp } = useStorefrontState();
+  const { tradeInCreditEgp } = useStorefrontState();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -207,12 +210,19 @@ export default function Navbar() {
           >
             <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
             {n.checkout}
-            {cartCount > 0 && (
+            {itemCount > 0 && (
               <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-cyan-500 text-slate-950">
-                {cartCount}
+                {itemCount}
               </span>
             )}
           </NavLink>
+
+          {user && (
+            <NavLink to="/orders" className={navLinkClass}>
+              <Package className="w-3.5 h-3.5 shrink-0" />
+              My Orders
+            </NavLink>
+          )}
 
           {isStaff && (
             <>
@@ -384,8 +394,14 @@ export default function Navbar() {
               </NavLink>
               <NavLink to="/checkout" className={navLinkClass}>
                 <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
-                {n.checkout} {cartCount > 0 ? `(${cartCount})` : ''}
+                {n.checkout} {itemCount > 0 ? `(${itemCount})` : ''}
               </NavLink>
+              {user && (
+                <NavLink to="/orders" className={navLinkClass}>
+                  <Package className="w-3.5 h-3.5 shrink-0" />
+                  My Orders
+                </NavLink>
+              )}
             </div>
           </div>
 
