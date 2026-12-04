@@ -6,6 +6,7 @@ import {
   Lock,
   LogOut,
   Menu,
+  Package,
   Shield,
   ShieldCheck,
   ShoppingBag,
@@ -15,9 +16,11 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
+  const { itemCount } = useCart();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
 
@@ -72,7 +75,18 @@ export default function Navbar() {
           <NavLink to="/checkout" className={linkClass}>
             <ShoppingBag className="w-3.5 h-3.5" />
             Checkout
+            {itemCount > 0 && (
+              <span className="ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500 text-slate-950 leading-none">
+                {itemCount}
+              </span>
+            )}
           </NavLink>
+          {user && (
+            <NavLink to="/orders" className={linkClass}>
+              <Package className="w-3.5 h-3.5" />
+              My Orders
+            </NavLink>
+          )}
           <NavLink to="/admin/bi" className={linkClass}>
             <BarChart3 className="w-3.5 h-3.5" />
             BI
@@ -139,7 +153,19 @@ export default function Navbar() {
             <NavLink to="/vault/check" onClick={() => setOpen(false)} className={linkClass}>Serial Checker</NavLink>
             <NavLink to="/vault/my-devices" onClick={() => setOpen(false)} className={linkClass}>My Vault</NavLink>
             <NavLink to="/gamepad-lab" onClick={() => setOpen(false)} className={linkClass}>Gamepad Lab</NavLink>
-            <NavLink to="/checkout" onClick={() => setOpen(false)} className={linkClass}>Checkout</NavLink>
+            <NavLink to="/checkout" onClick={() => setOpen(false)} className={linkClass}>
+              Checkout
+              {itemCount > 0 && (
+                <span className="ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500 text-slate-950 leading-none">
+                  {itemCount}
+                </span>
+              )}
+            </NavLink>
+            {user && (
+              <NavLink to="/orders" onClick={() => setOpen(false)} className={linkClass}>
+                My Orders
+              </NavLink>
+            )}
             <NavLink to="/admin/bi" onClick={() => setOpen(false)} className={linkClass}>BI</NavLink>
             {user?.role === 'super_admin' && (
               <NavLink to="/admin/security" onClick={() => setOpen(false)} className={linkClass}>
