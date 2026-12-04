@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.database import get_db, init_db
 from app.models.vault import VaultEvent
-from app.routers import audit, auth, gamepad, products, vault
+from app.routers import audit, auth, cart, coupons, gamepad, orders, products, vault
 
 
 @asynccontextmanager
@@ -57,3 +57,6 @@ app.include_router(gamepad.router, prefix="/api")
 
 # === TEAMMATE ROUTERS (Roles 2, 3 & 4 — Plug in new domain routers below) ===
 app.include_router(products.router, prefix="/api")
+app.include_router(cart.router, prefix="/api")
+app.include_router(coupons.router, prefix="/api")
+app.include_router(orders.router, prefix="/api")
