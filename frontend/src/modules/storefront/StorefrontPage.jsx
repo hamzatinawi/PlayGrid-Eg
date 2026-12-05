@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   Gamepad2,
   GitCompare,
   Heart,
+  Loader2,
   Search,
   ShieldCheck,
   ShoppingBag,
+  ShoppingCart,
   SlidersHorizontal,
   Sparkles,
   Star,
@@ -17,12 +19,13 @@ import {
 } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import { useCart } from '../../context/CartContext';
 import { useSettings } from '../../context/SettingsContext';
 import { useToast } from '../../context/ToastContext';
 import TrustBadges from './TrustBadges';
 import ProductCompareModal from './ProductCompareModal';
 import RecommendationWidget from '../admin_bi/RecommendationWidget';
-import { addToCart, useStorefrontState } from './storefrontState';
+import { useStorefrontState } from './storefrontState';
 
 const BILINGUAL_QUICK_CHIPS = [
   { label: 'PS5 فيفا', query: 'فيفا ps5' },
@@ -38,12 +41,15 @@ const BILINGUAL_QUICK_CHIPS = [
  */
 export default function StorefrontPage() {
   const { user } = useAuth();
+  const { items: cartItems, itemCount, subtotalEgp, addToCart } = useCart();
   const { preferredPlatform } = useSettings();
   const { showToast } = useToast();
-  const { cartCount, cartSubtotal, tradeInCreditEgp, netPayableEgp } = useStorefrontState();
+  const { tradeInCreditEgp } = useStorefrontState();
+  const navigate = useNavigate();
 
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [addingId, setAddingId] = useState(null);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [platform, setPlatform] = useState(() => preferredPlatform || '');
@@ -135,10 +141,7 @@ export default function StorefrontPage() {
     });
   };
 
-  const handleQuickAdd = (product) => {
-    addToCart(product, 1);
-    showToast(`Added '${product.title}' to cart draft.`, 'success');
-  };
+  const netPayableEgp = Math.max(0, subtotalEgp - tradeInCreditEgp);
 
   const displayedProducts = onlyWishlist
     ? products.filter((p) => wishlistIds.has(p.id))
@@ -154,6 +157,22 @@ export default function StorefrontPage() {
     setSort('featured');
     setOnlyWishlist(false);
   };
+
+  const handleAddToCart = async (product) => {
+    if (!user) {
+      showToast('Please sign in to add items to your cart.', 'warning');
+      navigate('/login', { state: { from: '/store' } });
+      return;
+    }
+    setAddingId(product.id);
+    try {
+      await addToCart(product.id, 1);
+    } finally {
+      setAddingId(null);
+    }
+  };
+
+  const cartQtyMap = new Map(cartItems.map((item) => [item.product_id, item.quantity]));
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 pb-24">
@@ -191,7 +210,7 @@ export default function StorefrontPage() {
             className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#090d16] border border-slate-700 hover:border-cyan-500/50 text-xs font-mono text-cyan-300"
           >
             <ShoppingBag className="w-3.5 h-3.5" />
-            {cartCount} items · {netPayableEgp.toLocaleString()} EGP
+            {itemCount} items · {netPayableEgp.toLocaleString()} EGP
             {tradeInCreditEgp > 0 && (
               <span className="text-emerald-400">(-{tradeInCreditEgp.toLocaleString()} Credit)</span>
             )}
@@ -524,22 +543,41 @@ export default function StorefrontPage() {
                     <span className="text-base font-extrabold font-mono text-emerald-300">
                       {p.price_egp.toLocaleString()} EGP
                     </span>
-                    <span className="text-[11px] text-slate-400">Stock: {p.stock_qty}</span>
+                    <span className="text-[11px] text-slate-400">
+                      {p.stock_qty > 0 ? `Stock: ${p.stock_qty}` : 'Out of stock'}
+                    </span>
                   </div>
                   <div className="flex gap-2">
                     <Link
                       to={`/store/${p.id}`}
-                      className="flex-1 inline-flex items-center justify-center gap-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition-colors"
+                      className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition-colors"
                     >
                       Inspect <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
                     <button
                       type="button"
-                      disabled={p.stock_qty <= 0}
-                      onClick={() => handleQuickAdd(p)}
-                      className="px-3 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-xs font-bold text-white disabled:opacity-40"
+                      disabled={p.stock_qty === 0 || addingId === p.id}
+                      onClick={() => handleAddToCart(p)}
+                      className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
+                        p.stock_qty === 0
+                          ? 'bg-slate-800/70 text-slate-500 border border-slate-800 cursor-not-allowed'
+                          : 'bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white shadow-md disabled:opacity-60'
+                      }`}
                     >
-                      + Cart
+                      {addingId === p.id ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          Adding…
+                        </>
+                      ) : p.stock_qty === 0 ? (
+                        'Out of Stock'
+                      ) : (
+                        <>
+                          <ShoppingCart className="w-3.5 h-3.5" />
+                          Add to Cart
+                          {cartQtyMap.get(p.id) ? ` (${cartQtyMap.get(p.id)})` : ''}
+                        </>
+                      )}
                     </button>
                   </div>
                 </div>
