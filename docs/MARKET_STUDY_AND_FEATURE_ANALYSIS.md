@@ -67,7 +67,7 @@ Observation of Egyptian gaming communities shows buyers frequently search using 
 | **1. The Cautious Pre-Owned Buyer** | University gamer upgrading from PS4 to a pre-owned PS5 or buying a second DualSense | Fears buying a stolen console, a swapped shell, or a drifting controller on Facebook Marketplace | Checks `/vault/check`, reviews **Grade A** Gamepad cert (`/verify-cert/:code`), inspects **3D model + Rear Ports / Real Angles** |
 | **2. The Social / Squad Gamer** | Group of 2–4 friends splitting costs for co-op nights, controllers, or headsets | High individual retail cost in EGP for AAA games and controllers | Creates a **Squad Bundle** (`/squad-bundles`), shares link with friends to claim slots and lock in `8%–15%` savings |
 | **3. The Upgrader / Trader** | Existing PS4/PS5 owner wanting to upgrade hardware or offload used discs | Exhausting price haggling with strangers and unpredictable trade-in deductions | Runs **Instant Trade-In Estimator** (`/trade-in`), attaches Gamepad Lab cert for `+15%` credit toward a new item |
-| **4. Store Operations Manager** | Retail manager overseeing inventory, risk, and margins *(Role 4 scope)* | Buying wrong stock blindly, lacking visibility into low stock or unmet search demand | Monitors low-stock alerts, order/return pipeline, and **Search-Gap Radar** *(in progress by Role 4)* |
+| **4. Store Operations Manager** | Retail manager overseeing inventory, risk, and margins *(Role 4 scope)* | Buying wrong stock blindly, lacking visibility into low stock or unmet search demand | Monitors low-stock alerts, order/return pipeline, and **Search-Gap Radar** on `/admin/bi` *(Implemented by Role 4)* |
 
 ---
 
@@ -77,12 +77,12 @@ Features were selected using an **Impact vs. Effort** evaluation across four spe
 
 | Problem Addressed | Selected Feature | MoSCoW Priority | Owner & Current Status | Business Rationale |
 |---|---|---|---|---|
-| Stolen hardware & forged ownership history | **Anti-Theft Serial Vault + Hash-Chain + 6-Digit OTP Transfer** | **Must-Have** | **Hamza (Role 1)** — *Implemented on `dev`* | Establishes a defensible trust moat no general marketplace in Egypt offers. |
-| Hidden controller stick drift in used gear | **Live Web Gamepad Diagnostics Lab + QR Certs** | **Must-Have** | **Hamza (Role 1)** — *Implemented on `dev`* | Replaces verbal trust with instant, shareable hardware grading (`A`–`FAIL`). |
-| Dialect search barrier & buyer hesitation online | **Bilingual Storefront + True 3D Showcase & Hotspots** | **Must-Have** | **Muhammed (Role 2)** — *Implemented on `dev`* | Bridges Egyptian Arabic queries to verified SKUs and builds pre-purchase confidence via interactive inspection. |
-| High single-buyer EGP prices & idle used gear | **Squad Split-Cost Bundles (`8%/12%/15%`) & Trade-In Estimator** | **Should-Have** | **Muhammed (Role 2)** — *Implemented on `dev`* | Increases basket size (AOV) and feeds pre-owned inventory back into the store. |
-| FX/card barriers & lack of formal order receipts | **Persistent Cart, Local Payments (`COD`, `InstaPay`, `Vodafone Cash`), Coupons (`PLAY10`, `CAIRO250`) & PDF QR Invoice** | **Must-Have** | **Lotfi (Role 3)** — *Pending Role 3 completion* | Removes checkout friction in Egypt and provides verifiable proof of purchase. |
-| Blind inventory restocking & manual ops | **Admin BI Charts, Low-Stock Alerts, Returns & Search-Gap Radar** | **Should-Have** | **Hazem (Role 4)** — *Pending Role 4 completion* | Closes the data loop by turning unmet searches and sales velocity into purchasing decisions. |
+| Stolen hardware & forged ownership history | **Anti-Theft Serial Vault + Hash-Chain + 6-Digit OTP Transfer** | **Must-Have** | **Hamza (Role 1)** — *Completed (`dev` & `main`)* | Establishes a defensible trust moat no general marketplace in Egypt offers. |
+| Hidden controller stick drift in used gear | **Live Web Gamepad Diagnostics Lab + QR Certs** | **Must-Have** | **Hamza (Role 1)** — *Completed (`dev` & `main`)* | Replaces verbal trust with instant, shareable hardware grading (`A`–`FAIL`). |
+| Dialect search barrier & buyer hesitation online | **Bilingual Storefront + True 3D Showcase & Hotspots** | **Must-Have** | **Muhammed (Role 2)** — *Completed (`dev` & `main`)* | Bridges Egyptian Arabic queries to verified SKUs and builds pre-purchase confidence via interactive inspection. |
+| High single-buyer EGP prices & idle used gear | **Squad Split-Cost Bundles (`8%/12%/15%`) & Trade-In Estimator** | **Should-Have** | **Muhammed (Role 2)** — *Completed (`dev` & `main`)* | Increases basket size (AOV) and feeds pre-owned inventory back into the store. |
+| FX/card barriers & lack of formal order receipts | **Persistent Cart, Local Payments (`COD`, `InstaPay`, `Vodafone Cash`), Coupons (`PLAY10`, `CAIRO250`) & PDF QR Invoice** | **Must-Have** | **Lotfi (Role 3)** — *Completed (`dev` & `main`, PR #17)* | Removes checkout friction in Egypt and provides verifiable proof of purchase. |
+| Blind inventory restocking & manual ops | **Admin BI Charts, Low-Stock Alerts, Returns & Search-Gap Radar** | **Should-Have** | **Hazem (Role 4)** — *Completed (`dev` & `main`)* | Closes the data loop by turning unmet searches and sales velocity into purchasing decisions. |
 | 1-to-1 barter deadlocks on used discs | **Multi-Way Graph Swap Engine (`2 <= k <= 4` cycles)** | **Could-Have (Next Phase R&D)** | **Phase 3 R&D** (`docs/GRAPH_SWAP_DESIGN.md`) | Solves peer barter deadlocks cleanly once marketplace user liquidity reaches critical mass. |
 
 ---
