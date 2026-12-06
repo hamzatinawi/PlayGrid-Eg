@@ -9,8 +9,8 @@
 ## Ownership Legend
 - **Role 1 — Integration, Security & Hardware [Implemented on `dev`]**: GitHub/ERD/Contract, Auth, RBAC, Audit Trail, Serial Vault & Hash-Chain + OTP, Live Gamepad Diagnostics Lab (Web Gamepad API + QR), Graph Swap Design Spec
 - **Role 2 — Storefront & Discovery [Implemented on `dev`]**: Bilingual Catalog & Advanced Filtering (Price, Platform, PEGI Rating, Genre, Condition), 2-Product Side-by-Side Compare, Wishlist, Verified Reviews, True 3D Showcase & Hotspots, Squad Split-Cost Bundles, Instant Trade-In Calculator
-- **Role 3 — Checkout & Orders [Pending Role 3 completion]**: Persistent Cart, Multi-Payment (COD, InstaPay & Vodafone Cash simulation), Promo Coupons, Step-by-Step Order Timeline, Auto PDF Invoice with QR Code
-- **Role 4 — Admin BI & Analytics [Pending Role 4 completion]**: BI Revenue/Sales Charts, Critical Low-Stock Alerts, Orders & Returns Management + CSV Export, Recommendations Engine Integration, Missing-Games Search-Gap Radar
+- **Role 3 — Checkout & Orders [Implemented on `dev` — PR #17]**: Persistent Cart, Multi-Payment (COD, InstaPay & Vodafone Cash simulation), Promo Coupons, Step-by-Step Order Timeline, Auto PDF Invoice with QR Code
+- **Role 4 — Admin BI & Analytics [Implemented on `dev`]**: BI Revenue/Sales Charts, Critical Low-Stock Alerts, Orders & Returns Management + CSV Export, Recommendations Engine Integration, Missing-Games Search-Gap Radar
 
 ---
 
@@ -205,13 +205,13 @@
 
 ---
 
-## 7. Pending Teammate Modules (Reserved Contracts — Awaiting Role 3 & Role 4 Completion)
+## 7. Role 3 & Role 4 Modules (`Live — Verified`)
 
-### Role 3 — Checkout & Orders (`Pending`)
-- `GET /api/cart`, `POST /api/cart/items`, `PATCH /api/cart/items/{id}`, `DELETE /api/cart/items/{id}`
+### Role 3 — Cart, Coupons, Checkout, Order Timeline & PDF/QR Invoices (`Live — PR #17`)
+- `GET /api/cart`, `POST /api/cart` (alias `/api/cart/items`), `PATCH /api/cart/{item_id}` (alias `/api/cart/items/{item_id}`), `DELETE /api/cart/{item_id}` (alias `/api/cart/items/{item_id}`), `DELETE /api/cart`
 - `POST /api/coupons/validate` (`{ "code": "PLAY10", "subtotal_egp": 2650 }`)
-- `POST /api/orders` (transactional stock deduction + COD / InstaPay / Vodafone Cash simulation + initial `PLACED` timeline event)
-- `GET /api/orders/my` & `GET /api/orders/{order_id}/timeline` (step-by-step order timeline)
+- `POST /api/orders` (transactional stock deduction + COD / InstaPay / Vodafone Cash simulation + initial `PLACED` timeline event + audit log)
+- `GET /api/orders/my` & `GET /api/orders/{order_id}/timeline` (chronological `OrderStatusEvent` timeline)
 - `GET /api/orders/{order_id}/invoice.pdf` (auto-generated EGP PDF invoice with embedded QR code)
 
 ### Role 4 — Admin BI & Analytics (`Live — Verified`)

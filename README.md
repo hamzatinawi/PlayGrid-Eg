@@ -18,14 +18,14 @@ Playgrid_eg/
 │   │   ├── schemas/                   # Pydantic v2 schemas
 │   │   ├── services/                  # Hash chain, OTP, gamepad grading, Role 2 & Role 4 services
 │   │   └── routers/                   # FastAPI routers mounted under /api
-│   ├── tests/                         # 49 automated pytest cases (Roles 1, 2 & 4)
+│   ├── tests/                         # 52 automated pytest cases (Roles 1–4)
 │   ├── seed.py                        # Core accounts, catalog items, vault devices & cert
 │   ├── seed_role2.py                  # Pre-owned listings, trust profiles & squad bundle demo
 │   └── seed_admin_bi_demo.py          # Standalone Admin BI demo orders, returns & search gaps
 └── frontend/
     └── src/
         ├── components/                # Navbar, Footer, StoreAssistant (guided concierge), ProtectedRoute
-        ├── context/                   # AuthContext, SettingsContext (6 languages), ToastContext
+        ├── context/                   # AuthContext, CartContext, SettingsContext (6 languages), ToastContext
         ├── i18n/                      # Multilingual dictionary (EN, AR, TR, FR, DE, ES)
         └── modules/                   # auth, vault, gamepad, security, storefront, checkout, admin_bi, settings
 ```
@@ -89,14 +89,19 @@ Vite runs with `host: true`, `allowedHosts: true`, and proxies all `/api` reques
 |---|---|---|
 | **Hamza** | Role 1 — Lead, Auth/RBAC, Audit Logs, Serial Vault & Gamepad Lab | Done (18 tests passing) |
 | **Muhammed** | Role 2 — Storefront Catalog, True 3D Viewer, Squad Bundles & Trade-In | Done (9 tests passing) |
-| **Lotfi** | Role 3 — Cart, Checkout Flow, Order Timeline, Coupons & PDF Invoice | Pending completion |
+| **Lotfi** | Role 3 — Cart, Checkout Flow, Order Timeline, Coupons & PDF/QR Invoice | Done (3 tests passing) |
 | **Hazem** | Role 4 — Admin BI Charts, Low-Stock Alerts, Orders/Returns & Search Gaps | Done (22 tests passing) |
 
 ---
 
-## Recent Integration & UX Updates (Hamza & Hazem)
+## Recent Integration & Feature Milestones (Roles 1–4 Complete)
 
-This milestone integrates **Role 4 (Admin BI & Analytics)** with a **customer-first UX, guided assistant, and 6-language localization layer** on `dev` (`49/49` pytest passing, Vite production build clean):
+All four team modules are now integrated on `dev` and `main` (**`52/52` pytest passing**, **Vite production build clean**):
+
+### Lotfi — Role 3 (`Cart, Checkout, Order Timeline & PDF/QR Invoices`)
+- **Persistent Cart & Stock Validation (`backend/app/routers/cart.py`, `CartContext.jsx`):** Authenticated cart CRUD (`/api/cart` + `/api/cart/items` aliases) synchronized with live Navbar badges and Storefront `+ Cart` actions.
+- **Promo Coupons & Multi-Payment Checkout (`coupons.py`, `orders.py`, `CheckoutPage.jsx`):** Coupon validation (`PLAY10`, `CAIRO250`) and transactional checkout supporting **COD**, **InstaPay**, and **Vodafone Cash** with atomic `stock_qty` deduction and audit logging.
+- **Order Tracking & PDF/QR Invoices (`invoice_service.py`, `MyOrdersPage.jsx`, `OrderDetailPage.jsx`):** Customer order history (`/orders`), live step-by-step timeline (`PLACED -> CONFIRMED -> PACKED -> SHIPPED -> DELIVERED`), and downloadable branded PDF receipts with embedded QR codes (`/api/orders/{id}/invoice.pdf`).
 
 ### Hazem — Role 4 (`Admin BI & Analytics`)
 - **Admin BI Dashboard (`/admin/bi`):** 6-tab analytics and operations console (`Overview`, `Stock`, `Orders`, `Returns`, `Radar`, `Recommendations`) built with Recharts and protected by `super_admin` / `inventory_manager` RBAC guards.
@@ -120,8 +125,8 @@ Planned priorities for the next release after core feature completion:
    - Deploy the FastAPI backend with managed PostgreSQL + Alembic migrations and host the React frontend on an always-online CDN/cloud platform (e.g., Render / Railway / Fly.io + Cloudflare Pages / Vercel) so anyone can open a permanent live URL 24/7 without keeping a laptop or tunnel running.
 2. **Mobile-First Experience & Customer Simplicity:**
    - Optimize every screen for mobile phones with thumb-friendly bottom navigation, streamlined card density, simplified onboarding, and fewer taps from landing to checkout/verification (plus optional PWA home-screen installability) so mobile visitors can browse and act effortlessly.
-3. **Role 3 Completion & Phase 3 R&D:**
-   - Integrate Role 3 (`Cart`, `Checkout`, `Coupons`, `Order Timeline`, `QR PDF Invoice`) and expand into multi-way disc swap cycles (`PG-105`).
+3. **Phase 3 R&D — Multi-Way Graph Game Swap (`PG-105`):**
+   - Implement bounded DFS elementary cycle discovery ($2 \le k \le 4$) and distributed confirmation state machine on top of `swap_listings` & `swap_cycles`.
 
 ---
 
@@ -131,7 +136,7 @@ Planned priorities for the next release after core feature completion:
 |---|---|
 | [`docs/MARKET_STUDY_AND_FEATURE_ANALYSIS.md`](docs/MARKET_STUDY_AND_FEATURE_ANALYSIS.md) | Market research, competitive gap analysis, EGP catalog/data analysis & MoSCoW feature selection |
 | [`docs/ERD.md`](docs/ERD.md) | Complete Entity Relationship Diagram & SQLAlchemy domain ownership |
-| [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md) | Unified REST API contract (Role 1 & Role 2 live endpoints + Role 3 & Role 4 reserved specs) |
+| [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md) | Unified REST API contract across Roles 1–4 |
 | [`docs/ROLE2_STOREFRONT.md`](docs/ROLE2_STOREFRONT.md) | Role 2 Storefront, 3D Showcase, Squad Bundles & Trade-In specification |
 | [`docs/MEMBER4_SECURITY_AND_QA_REPORT.md`](docs/MEMBER4_SECURITY_AND_QA_REPORT.md) | Security architecture, 18 Role 1 QA test cases & live demo runbook |
 | [`docs/PROJECT_BOARD_AND_ISSUES.md`](docs/PROJECT_BOARD_AND_ISSUES.md) | Sprint backlog, completed milestones, pending Role 3/4 tickets & known notes |

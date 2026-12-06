@@ -4,7 +4,7 @@ This document tracks the **company-style Agile/Scrum engineering board** for Pla
 
 ---
 
-## 1. Completed Milestones — Roles 1, 2 & 4 (`✅ Merged to dev`)
+## 1. Completed Milestones — Roles 1, 2, 3 & 4 (`✅ Complete — 52/52 pytest`)
 
 | Ticket | Owner | Deliverable | Status |
 |---|---|---|---|
@@ -15,24 +15,13 @@ This document tracks the **company-style Agile/Scrum engineering board** for Pla
 | **PG-106** | Role 1 (Hamza) | Single-URL public sharing (`Vite` `/api` proxy, `allowedHosts: true`, dynamic CORS, QR `window.location.origin`), GitHub Actions CI & templates | ✅ Active on `dev` |
 | **PG-201..204** | Role 2 (Muhammed) | Bilingual Arabic/English catalog search, facets, 2-product compare, persistent wishlist, verified reviews, and live Serial Vault / Gamepad Lab trust badges | ✅ Merged to `dev` (9 Role 2 tests passing) |
 | **PG-205..207** | Role 2 (Muhammed) | True category-aware Three.js 3D showcase (`OrbitControls` + `ResizeObserver` + Real Angles + dynamic hotspots), Squad Split-Cost Bundles (`8%/12%/15%`), Instant Trade-In EGP Calculator, and framed UI / single-line Navbar fixes | ✅ Merged to `dev` (`27/27` pytest + `vite build` clean) |
+| **PG-301..304** | Role 3 (Lotfi) | Persistent Shopping Cart (`/api/cart`, `CartContext`), Promo Coupons (`PLAY10`, `CAIRO250`), COD/InstaPay/Vodafone Cash atomic Checkout (`/checkout`), Order History & Live Timeline (`/orders`), and Branded PDF/QR Invoice (`/api/orders/{id}/invoice.pdf`) | ✅ Merged to `dev` (PR #17, 3 Role 3 tests passing) |
 | **PG-401..405** | Role 4 (Hazem) | Admin BI Dashboard (`/admin/bi`), GMV/Order KPIs & charts, Low-Stock Alerts, Orders & Returns management + CSV export, Arabic/English Recommendation Engine, customer `RecommendationWidget`, and Search-Gap Radar | ✅ Merged to `dev` (`22` Role 4 tests passing) |
-| **PG-107** | Role 1 (Hamza) | Role 4 integration & CSV formula-injection guard, customer-first `Navbar`/`Footer`/`HomePage` redesign, `StoreAssistant` guided tours, 6-language i18n (`EN`/`AR`/`TR`/`FR`/`DE`/`ES`) with auto-synced bot, and `/settings` page | ✅ Active on `dev` (`49/49` pytest + `vite build` clean) |
+| **PG-107** | Role 1 (Hamza) | Role 4 integration & CSV formula-injection guard, customer-first `Navbar`/`Footer`/`HomePage` redesign, `StoreAssistant` guided tours, 6-language i18n (`EN`/`AR`/`TR`/`FR`/`DE`/`ES`) with auto-synced bot, and `/settings` page | ✅ Active on `dev` (`52/52` pytest + `vite build` clean) |
 
 ---
 
-## 2. Active Teammate Backlog — Role 3 (Pending Completion)
-
-Teammates should pull `dev`, create a branch matching the ticket, and open a PR into `dev` using `.github/PULL_REQUEST_TEMPLATE.md`. Role 3 remains open until **Lotfi** completes his implementation.
-
-### Role 3 — Checkout & Orders (`feat/checkout-orders-pdf`)
-- **`PG-301` Persistent Shopping Cart:** Implement `GET/POST/PATCH/DELETE /api/cart` backed by `cart_items` + slide-over cart drawer with live EGP totals.
-- **`PG-302` Promo Coupons & Multi-Payment Checkout:** Implement `POST /api/coupons/validate` (`PLAY10`, `CAIRO250`) and atomic `POST /api/orders` supporting **COD**, **InstaPay simulation**, and **Vodafone Cash simulation** (saving `payment_reference` and decrementing `stock_qty`).
-- **`PG-303` Step-by-Step Order Timeline:** Record `PLACED -> CONFIRMED -> PACKED -> SHIPPED -> DELIVERED` in `order_status_history` and render a live visual timeline in `/orders`.
-- **`PG-304` Auto PDF Invoice with QR Code:** Implement `GET /api/orders/{id}/invoice.pdf` generating a branded EGP receipt with an embedded order verification QR code.
-
----
-
-## 3. Next Phase Roadmap — Cloud Hosting, Mobile Simplicity & R&D
+## 2. Next Phase Roadmap — Cloud Hosting, Mobile Simplicity & R&D
 
 - **`PG-108` Always-On Cloud Deployment (Zero Localhost Dependency):** Migrate SQLite to managed PostgreSQL + Alembic, deploy FastAPI and the React production bundle to permanent cloud hosting (e.g., Render / Railway / Fly.io + Cloudflare Pages / Vercel) with HTTPS so the app is live 24/7 without keeping a laptop or tunnel open.
 - **`PG-109` Mobile-First Simplification & Touch UX:** Refine every customer flow for phones — sticky bottom mobile navigation, streamlined card layouts, fewer taps for first-time shoppers, simplified onboarding, and optional PWA home-screen installability.
@@ -40,7 +29,7 @@ Teammates should pull `dev`, create a branch matching the ticket, and open a PR 
 
 ---
 
-## 4. Known Issues, Limitations & Engineering Notes
+## 3. Known Issues, Limitations & Engineering Notes
 
 | ID | Severity | Description & Mitigation |
 |---|---|---|
