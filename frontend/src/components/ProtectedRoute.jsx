@@ -30,12 +30,20 @@ export default function ProtectedRoute({ children, allowedRoles = [] }) {
           Your account role (<span className="font-mono text-cyan-300">{user.role}</span>) does not have permission to access this security perimeter. Required:{' '}
           <span className="font-mono text-amber-300">{allowedRoles.join(', ')}</span>.
         </p>
-        <Link
-          to="/"
-          className="inline-block px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold text-white"
-        >
-          Return to Command Center
-        </Link>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <Link
+            to="/store"
+            className="inline-block px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 text-sm font-semibold text-white"
+          >
+            Browse Storefront
+          </Link>
+          <Link
+            to="/"
+            className="inline-block px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold text-white"
+          >
+            Back to Home
+          </Link>
+        </div>
       </div>
     );
   }

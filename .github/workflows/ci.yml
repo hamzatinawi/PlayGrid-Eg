@@ -8,7 +8,7 @@ on:
 
 jobs:
   backend-qa:
-    name: Backend FastAPI & Pytest QA (18 Cases)
+    name: Backend FastAPI & Pytest QA (Roles 1–4)
     runs-on: ubuntu-latest
     defaults:
       run:
