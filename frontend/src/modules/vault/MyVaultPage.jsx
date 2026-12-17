@@ -12,11 +12,47 @@ import {
   X,
 } from 'lucide-react';
 import api from '../../api/client';
+import { useSettings } from '../../context/SettingsContext';
 import { useToast } from '../../context/ToastContext';
 import StatusBadge from '../../components/StatusBadge';
 import CopyHashChip from '../../components/CopyHashChip';
+import { VaultOrdersHubBar } from '../../components/HubSubNav';
+
+function WishlistAlerts() {
+  const { language } = useSettings();
+  const isAr = language === 'ar';
+  const [alerts, setAlerts] = useState([]);
+  useEffect(() => {
+    api
+      .get('/wishlist/alerts')
+      .then((res) => setAlerts(res.data || []))
+      .catch(() => {});
+  }, []);
+  if (alerts.length === 0) return null;
+  return (
+    <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-950/60 to-[#111827] border border-emerald-500/40 space-y-2.5">
+      <p className="text-xs font-bold text-emerald-200">
+        {isAr ? `تنبيهات انخفاض الأسعار في مفضلتك (${alerts.length})` : `Wishlist Price-Drop Alerts (${alerts.length})`}
+      </p>
+      {alerts.map((a) => (
+        <Link
+          key={a.id}
+          to={`/store/${a.product_id}`}
+          className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[#090d16] border border-slate-800 hover:border-emerald-500/50"
+        >
+          <span className="text-xs text-white font-semibold truncate">{a.product?.title}</span>
+          <span className="text-[11px] font-mono text-emerald-300 shrink-0">
+            {Number(a.price_at_add_egp).toLocaleString()} → {Number(a.current_price_egp).toLocaleString()} EGP (-{a.price_drop_pct}%)
+          </span>
+        </Link>
+      ))}
+    </div>
+  );
+}
 
 export default function MyVaultPage() {
+  const { language } = useSettings();
+  const isAr = language === 'ar';
   const { showToast } = useToast();
   const [devices, setDevices] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -151,15 +187,19 @@ export default function MyVaultPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-2xl bg-[#111827] border border-slate-800">
+    <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-5">
+      <VaultOrdersHubBar />
+      <WishlistAlerts />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-[#0f1522]/90 border border-white/[0.08]">
         <div>
           <h1 className="text-2xl font-extrabold text-white flex items-center gap-2.5">
             <Shield className="w-6 h-6 text-cyan-400" />
-            My Console Serial Vault
+            {isAr ? 'خزنة أجهزتي المشفرة (Serial Vault)' : 'My Console Serial Vault'}
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            Manage your registered PlayStation/Xbox hardware passports, service logs, and 6-digit OTP ownership transfers.
+            {isAr
+              ? 'إدارة أجهزة PlayStation المسجلة، وسجلات الصيانة، ونقل الملكية الآمن عبر كود OTP من 6 أرقام.'
+              : 'Manage your registered PlayStation/Xbox hardware passports, service logs, and 6-digit OTP ownership transfers.'}
           </p>
         </div>
         <button

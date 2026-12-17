@@ -18,8 +18,10 @@ dist/
 dist-ssr/
 *.local
 
-# IDE / OS
+# IDE / OS / Local Drafts
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
+*.docx
+technical_draft.md

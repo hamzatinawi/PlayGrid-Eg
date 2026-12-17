@@ -12,7 +12,7 @@ export default function Footer() {
   const n = t.nav;
 
   return (
-    <footer dir={langMeta.dir} className="border-t border-slate-800/80 bg-[#070b13] mt-16 print:hidden">
+    <footer dir={langMeta.dir} className="border-t border-white/[0.07] bg-[#060910] mt-16 print:hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           <div className="space-y-3">
@@ -55,6 +55,7 @@ export default function Footer() {
               {isStaff ? f.staffHeading : f.accountHeading}
             </h3>
             <ul className="space-y-2 text-xs text-slate-300">
+              <li><Link to="/support" className="hover:text-cyan-300 transition-colors">{langMeta.dir === 'rtl' ? 'المساعدة وعن المنصة' : 'Support, FAQ & About Us'}</Link></li>
               <li><Link to="/settings" className="hover:text-cyan-300 transition-colors">{n.settings}</Link></li>
               {!user ? (
                 <>

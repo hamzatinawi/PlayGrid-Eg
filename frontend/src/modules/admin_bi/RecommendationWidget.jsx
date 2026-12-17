@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Loader2, SearchX, Sparkles } from 'lucide-react';
 import { apiErrorMessage, postRecommendations } from './adminBiApi';
 import { formatEGP } from './ui';
+import { useSettings } from '../../context/SettingsContext';
 
 /**
  * Role 4 — customer-facing "Help me choose" recommendation widget (PG-404).
@@ -26,7 +27,11 @@ const QUICK_PROMPTS = [
   'racing game 3k',
 ];
 
-export default function RecommendationWidget({ limit = 4, title = 'Not sure what to buy? Tell us what you like' }) {
+export default function RecommendationWidget({ limit = 4, title }) {
+  const { language } = useSettings();
+  const isAr = language === 'ar';
+  const heading =
+    title || (isAr ? 'محتار تشتري إيه؟ احكيلنا بتحب إيه' : 'Not sure what to buy? Tell us what you like');
   const [query, setQuery] = useState('');
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -63,10 +68,12 @@ export default function RecommendationWidget({ limit = 4, title = 'Not sure what
         </div>
         <div>
           <h2 id="rec-widget-title" className="text-base font-extrabold text-white">
-            {title}
+            {heading}
           </h2>
           <p className="text-xs text-slate-400">
-            Describe the game, your budget in EGP and your console, in English or Arabic.
+            {isAr
+              ? 'اوصف اللعبة اللي عايزها وميزانيتك بالجنيه وجهازك (PS5 أو PS4) بالعربي أو الإنجليزي.'
+              : 'Describe the game, your budget in EGP and your console, in English or Arabic.'}
           </p>
         </div>
       </header>
@@ -88,7 +95,7 @@ export default function RecommendationWidget({ limit = 4, title = 'Not sure what
           className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 text-sm font-semibold text-white disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-          {busy ? 'Finding…' : 'Recommend'}
+          {busy ? (isAr ? 'جاري البحث…' : 'Finding…') : isAr ? 'رشّحلي ألعاب' : 'Recommend'}
         </button>
       </form>
 

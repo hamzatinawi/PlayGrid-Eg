@@ -59,8 +59,8 @@ export function KpiCard({ label, value, hint, icon: Icon, tone = 'cyan' }) {
         </div>
       )}
       <div className="min-w-0">
-        <p className="text-[11px] font-mono uppercase tracking-wider text-slate-400 truncate">{label}</p>
-        <p className="text-xl font-extrabold text-white mt-0.5 truncate" title={String(value)}>{value}</p>
+        <p className="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-slate-400 truncate">{label}</p>
+        <p className="text-base sm:text-xl font-extrabold text-white mt-0.5 truncate" title={String(value)}>{value}</p>
         {hint && <p className="text-[11px] text-slate-500 mt-0.5 truncate" title={String(hint)}>{hint}</p>}
       </div>
     </div>
@@ -73,6 +73,10 @@ const PILL_STYLES = {
   CONFIRMED: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40',
   PACKED: 'bg-violet-500/15 text-violet-300 border-violet-500/40',
   SHIPPED: 'bg-sky-500/15 text-sky-300 border-sky-500/40',
+  DIAGNOSTIC_VERIFIED: 'bg-violet-500/15 text-violet-300 border-violet-500/40',
+  OUT_FOR_DELIVERY: 'bg-sky-500/15 text-sky-300 border-sky-500/40',
+  PENDING_INSPECTION: 'bg-amber-500/15 text-amber-300 border-amber-500/40',
+  QUOTED: 'bg-slate-700/40 text-slate-200 border-slate-600/60',
   DELIVERED: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
   RETURN_REQUESTED: 'bg-amber-500/15 text-amber-300 border-amber-500/40',
   CANCELLED: 'bg-rose-500/15 text-rose-300 border-rose-500/40',

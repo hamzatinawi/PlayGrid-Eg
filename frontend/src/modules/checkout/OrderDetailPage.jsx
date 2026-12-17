@@ -22,15 +22,25 @@ import {
   MapPin,
   Package,
   RotateCcw,
+  ShieldCheck,
   Tag,
+  Truck,
+  PackageCheck,
+  CheckCircle2,
 } from 'lucide-react';
 import api from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import OrderStatusBadge, {
-  ORDER_STEPS,
   PAYMENT_METHOD_LABELS,
   formatOrderDate,
 } from './OrderStatusBadge';
+
+const STAGE_ICONS = {
+  CONFIRMED: CheckCircle2,
+  DIAGNOSTIC_VERIFIED: ShieldCheck,
+  OUT_FOR_DELIVERY: Truck,
+  DELIVERED: PackageCheck,
+};
 
 export default function OrderDetailPage() {
   const { orderId } = useParams();
@@ -126,15 +136,22 @@ export default function OrderDetailPage() {
   const isReturnRequested =
     order.status === 'RETURN_REQUESTED' || eventsByStatus.has('RETURN_REQUESTED');
 
-  let currentStepIdx = ORDER_STEPS.findIndex((step) => step.key === order.status);
-  if (currentStepIdx === -1) {
-    const reachedIndices = ORDER_STEPS.map((s, idx) =>
-      eventsByStatus.has(s.key) ? idx : -1
-    ).filter((idx) => idx >= 0);
-    currentStepIdx = reachedIndices.length > 0 ? Math.max(...reachedIndices) : 0;
-  }
-
   const returnEvent = eventsByStatus.get('RETURN_REQUESTED');
+
+  // Backend-computed 4-stage tracking: Confirmed -> Diagnostic Verified -> Out for Delivery -> Delivered
+  const trackingStages = order.tracking && order.tracking.length > 0 ? order.tracking : [];
+  const STAGE_STATUS_MAP = {
+    CONFIRMED: ['CONFIRMED', 'PLACED'],
+    DIAGNOSTIC_VERIFIED: ['DIAGNOSTIC_VERIFIED', 'PACKED'],
+    OUT_FOR_DELIVERY: ['OUT_FOR_DELIVERY', 'SHIPPED'],
+    DELIVERED: ['DELIVERED'],
+  };
+  const stageEvent = (key) => {
+    for (const s of STAGE_STATUS_MAP[key] || []) {
+      if (eventsByStatus.has(s)) return eventsByStatus.get(s);
+    }
+    return null;
+  };
   const trackingUrl = `${window.location.origin}/orders/${order.id}`;
 
   return (
@@ -193,13 +210,14 @@ export default function OrderDetailPage() {
         </div>
 
         {/* Horizontal Stepper (Responsive) */}
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-          {ORDER_STEPS.map((step, idx) => {
-            const Icon = step.icon;
-            const matchedEvent = eventsByStatus.get(step.key);
-            const isCompleted = idx < currentStepIdx || (idx === currentStepIdx && order.status === 'DELIVERED');
-            const isCurrent = idx === currentStepIdx && !isReturnRequested && order.status !== 'DELIVERED';
-            const isReached = idx <= currentStepIdx;
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+          {trackingStages.map((stage, idx) => {
+            const step = { key: stage.key, label: stage.label };
+            const Icon = STAGE_ICONS[stage.key] || Package;
+            const matchedEvent = stageEvent(stage.key);
+            const isReached = stage.reached;
+            const isCurrent = stage.current && order.status !== 'DELIVERED' && !isReturnRequested;
+            const isCompleted = isReached && !isCurrent;
 
             return (
               <div
@@ -372,6 +390,14 @@ export default function OrderDetailPage() {
                   -{Number(order.discount_egp).toLocaleString()} EGP
                 </span>
               </div>
+              {order.trade_in_credit_egp > 0 && (
+                <div className="flex justify-between text-slate-300">
+                  <span>Trade-In Credit ({order.trade_in_quote_code})</span>
+                  <span className="font-mono text-emerald-400 font-semibold">
+                    -{Number(order.trade_in_credit_egp).toLocaleString()} EGP
+                  </span>
+                </div>
+              )}
               <div className="pt-2 border-t border-slate-800 flex justify-between items-baseline">
                 <span className="font-bold text-white">Final Total</span>
                 <span className="text-xl font-extrabold font-mono text-cyan-300">

@@ -35,6 +35,15 @@ export const getSearchGaps = (limit = 20) => api.get('/admin/bi/search-gaps', { 
 export const getRecommendationLogs = (limit = 50) =>
   api.get('/admin/bi/recommendation-logs', { params: { limit } }).then((r) => r.data);
 
+export const listAdminProducts = (params = {}) => api.get('/admin/products', { params }).then((r) => r.data);
+
+export const updateAdminProduct = (productId, body) =>
+  api.patch(`/admin/products/${productId}`, body).then((r) => r.data);
+
+export const listTradeIns = (params = {}) => api.get('/admin/trade-ins', { params }).then((r) => r.data);
+
+export const reviewTradeIn = (quoteId, body) => api.patch(`/admin/trade-ins/${quoteId}`, body).then((r) => r.data);
+
 export const postRecommendations = (body) => api.post('/recommendations', body).then((r) => r.data);
 
 export function apiErrorMessage(err, fallback = 'Request failed.') {

@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String
+from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String, Text
 
 from app.database import Base
 
@@ -30,5 +30,10 @@ class TradeInQuote(Base):
     trade_in_value_egp = Column(Float, nullable=False)
     target_price_egp = Column(Float, default=0.0, nullable=False)
     net_payable_egp = Column(Float, default=0.0, nullable=False)
-    status = Column(String(24), default="QUOTED", nullable=False)
+    status = Column(String(24), default="QUOTED", nullable=False)  # QUOTED | PENDING_INSPECTION | APPROVED | REJECTED
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    # v2.1 — checkout linkage + admin approval queue
+    order_id = Column(Integer, nullable=True, index=True)
+    admin_notes = Column(Text, default="", nullable=True)
+    reviewed_by = Column(Integer, nullable=True)
+    reviewed_at = Column(DateTime(timezone=True), nullable=True)

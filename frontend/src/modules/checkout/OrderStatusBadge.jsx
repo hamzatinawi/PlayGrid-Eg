@@ -5,6 +5,7 @@ import {
   Clock,
   PackageCheck,
   RotateCcw,
+  ShieldCheck,
   ShoppingBag,
   Truck,
 } from 'lucide-react';
@@ -12,8 +13,8 @@ import {
 export const ORDER_STEPS = [
   { key: 'PLACED', label: 'Placed', icon: ShoppingBag },
   { key: 'CONFIRMED', label: 'Confirmed', icon: CheckCircle2 },
-  { key: 'PACKED', label: 'Packed', icon: Box },
-  { key: 'SHIPPED', label: 'Shipped', icon: Truck },
+  { key: 'DIAGNOSTIC_VERIFIED', label: 'Diagnostic Verified', icon: ShieldCheck },
+  { key: 'OUT_FOR_DELIVERY', label: 'Out for Delivery', icon: Truck },
   { key: 'DELIVERED', label: 'Delivered', icon: PackageCheck },
 ];
 
@@ -37,6 +38,16 @@ export const ORDER_STATUS_META = {
     cls: 'bg-amber-500/15 text-amber-300 border-amber-500/40',
     icon: Truck,
     label: 'SHIPPED',
+  },
+  DIAGNOSTIC_VERIFIED: {
+    cls: 'bg-violet-500/15 text-violet-300 border-violet-500/40',
+    icon: ShieldCheck,
+    label: 'DIAGNOSTIC VERIFIED',
+  },
+  OUT_FOR_DELIVERY: {
+    cls: 'bg-sky-500/15 text-sky-300 border-sky-500/40',
+    icon: Truck,
+    label: 'OUT FOR DELIVERY',
   },
   DELIVERED: {
     cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',

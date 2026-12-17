@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy.orm import Session
 
 from app.core.audit import log_audit_event
-from app.core.rbac import get_client_ip, get_optional_user
+from app.core.rbac import get_client_ip, get_current_user, get_optional_user
 from app.database import get_db
 from app.models.user import User
 from app.schemas.trade_in import (
@@ -16,6 +16,7 @@ from app.services.tradein_service import (
     compute_tradein_estimate,
     get_tradein_catalog,
     get_tradein_quote,
+    list_user_tradein_quotes,
 )
 
 router = APIRouter(prefix="/trade-in", tags=["Role 2 — Instant Trade-In Calculator"])
@@ -52,6 +53,15 @@ def estimate_trade_in(
         ip_address=get_client_ip(request),
     )
     return quote
+
+
+@router.get("/my-quotes", response_model=list[TradeInQuoteResponse])
+def fetch_my_tradein_quotes(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """List saved trade-in quotes for the authenticated customer."""
+    return list_user_tradein_quotes(db, current_user.id)
 
 
 @router.get("/quotes/{quote_code}", response_model=TradeInQuoteResponse)

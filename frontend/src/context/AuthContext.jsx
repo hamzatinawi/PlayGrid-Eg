@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import api from '../api/client';
+import { clearTradeInCredit } from '../modules/storefront/storefrontState';
 
 const AuthContext = createContext(null);
 
@@ -51,6 +52,14 @@ export function AuthProvider({ children }) {
     return data.user;
   };
 
+  const demoLogin = async (persona = 'customer') => {
+    const { data } = await api.post('/auth/demo-login', { persona });
+    localStorage.setItem('playgrid_token', data.access_token);
+    localStorage.setItem('playgrid_user', JSON.stringify(data.user));
+    setUser(data.user);
+    return data.user;
+  };
+
   const register = async (payload) => {
     const { data } = await api.post('/auth/register', payload);
     localStorage.setItem('playgrid_token', data.access_token);
@@ -62,11 +71,12 @@ export function AuthProvider({ children }) {
   const logout = () => {
     localStorage.removeItem('playgrid_token');
     localStorage.removeItem('playgrid_user');
+    clearTradeInCredit();
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, refreshProfile }}>
+    <AuthContext.Provider value={{ user, loading, login, demoLogin, register, logout, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

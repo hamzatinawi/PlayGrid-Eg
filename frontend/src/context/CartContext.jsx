@@ -13,7 +13,7 @@ import { useToast } from './ToastContext';
 const CartContext = createContext(null);
 
 export function CartProvider({ children }) {
-  const { user } = useAuth();
+  const { user, demoLogin } = useAuth();
   const { showToast } = useToast();
 
   const [items, setItems] = useState([]);
@@ -115,6 +115,35 @@ export function CartProvider({ children }) {
     }
   }, [user, applyCartPayload]);
 
+  const addBundleToCart = useCallback(
+    async (bundleItems, { autoDemoSignIn = false } = {}) => {
+      if (!Array.isArray(bundleItems) || bundleItems.length === 0) return null;
+      if (!user) {
+        if (!autoDemoSignIn) {
+          showToast('Tap 1-Click Demo Customer Login first to add bundles to your cart.', 'warning');
+          return null;
+        }
+        try {
+          await demoLogin('customer');
+        } catch {
+          showToast('Please sign in to add bundles to your cart.', 'warning');
+          return null;
+        }
+      }
+      try {
+        const { data } = await api.post('/cart/bulk', { items: bundleItems });
+        applyCartPayload(data);
+        showToast(`Added ${bundleItems.length}-item bundle to your cart!`, 'success');
+        return data;
+      } catch (err) {
+        const msg = err.response?.data?.detail || 'Could not add bundle to cart.';
+        showToast(typeof msg === 'string' ? msg : 'Could not add bundle to cart.', 'error');
+        return null;
+      }
+    },
+    [user, demoLogin, applyCartPayload, showToast]
+  );
+
   return (
     <CartContext.Provider
       value={{
@@ -127,6 +156,7 @@ export function CartProvider({ children }) {
         updateQuantity,
         removeItem,
         clearCart,
+        addBundleToCart,
       }}
     >
       {children}

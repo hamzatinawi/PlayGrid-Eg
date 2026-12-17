@@ -2,14 +2,22 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.core.audit import log_audit_event
-from app.core.rbac import get_client_ip, get_current_user
+from app.core.rbac import get_client_ip, get_current_user, get_optional_user
 from app.database import get_db
 from app.models.gamepad import GamepadCertificate
 from app.models.user import User
 from app.models.vault import ConsoleVaultDevice
 from app.routers.vault import mask_email
 from app.schemas.gamepad import GamepadCertificateCreateRequest, GamepadCertificateResponse
-from app.services.gamepad_service import issue_gamepad_certificate
+from app.schemas.trade_in import TradeInEstimateRequest, TradeInQuoteResponse
+from app.services.gamepad_service import (
+    GRADE_TO_CONDITION,
+    compute_boosted_trade_in,
+    issue_gamepad_certificate,
+    parse_advanced_metrics,
+    resolve_tradein_controller_model,
+)
+from app.services.tradein_service import compute_tradein_estimate
 
 router = APIRouter(prefix="/gamepad", tags=["Live Gamepad Hardware Diagnostics Lab"])
 
@@ -48,6 +56,8 @@ def _serialize_cert(db: Session, cert: GamepadCertificate) -> GamepadCertificate
         verification_hash=cert.verification_hash,
         issued_at_iso=cert.issued_at_iso,
         issued_at=cert.issued_at,
+        advanced_metrics=parse_advanced_metrics(cert),
+        boosted_trade_in=compute_boosted_trade_in(cert),
     )
 
 
@@ -74,6 +84,15 @@ def create_gamepad_certificate(
         is_simulated=payload.is_simulated,
         linked_serial_number=payload.linked_serial_number,
         telemetry_dict=payload.telemetry_json,
+        advanced_metrics={
+            "left_circularity_error_pct": payload.left_circularity_error_pct,
+            "right_circularity_error_pct": payload.right_circularity_error_pct,
+            "l2_linearity_pct": payload.l2_linearity_pct,
+            "r2_linearity_pct": payload.r2_linearity_pct,
+            "avg_input_latency_ms": payload.avg_input_latency_ms,
+            "haptics_passed": payload.haptics_passed,
+        },
+        auto_register_vault=payload.auto_register_vault,
     )
 
     log_audit_event(
@@ -122,3 +141,49 @@ def list_my_certificates(
         .all()
     )
     return [_serialize_cert(db, c) for c in certs]
+
+
+@router.post("/certificates/{cert_code}/claim-trade-in", response_model=TradeInQuoteResponse, status_code=status.HTTP_201_CREATED)
+def claim_certificate_boosted_trade_in(
+    cert_code: str,
+    request: Request,
+    current_user: User = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    """One-click convert a verified Gamepad Lab certificate into an active Boosted Trade-In Quote."""
+    code = cert_code.strip().upper()
+    cert = db.query(GamepadCertificate).filter(GamepadCertificate.cert_code == code).first()
+    if not cert:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Diagnostic certificate '{code}' was not found.",
+        )
+
+    model = resolve_tradein_controller_model(cert.controller_name)
+    condition = GRADE_TO_CONDITION.get(cert.health_grade, "GOOD")
+    quote = compute_tradein_estimate(
+        db,
+        payload=TradeInEstimateRequest(
+            device_category="CONTROLLER",
+            device_model=model,
+            condition_grade=condition,
+            cert_code=cert.cert_code,
+        ),
+        user=current_user,
+    )
+    log_audit_event(
+        db,
+        actor_id=current_user.id if current_user else cert.issuer_id,
+        actor_email=current_user.email if current_user else "guest",
+        actor_role=current_user.role if current_user else "public",
+        action="BOOSTED_TRADE_IN_CLAIMED",
+        entity_type="trade_in_quote",
+        entity_id=quote.quote_code,
+        details={
+            "cert_code": cert.cert_code,
+            "health_grade": cert.health_grade,
+            "trade_in_value_egp": quote.trade_in_value_egp,
+        },
+        ip_address=get_client_ip(request),
+    )
+    return quote

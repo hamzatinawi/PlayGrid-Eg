@@ -38,6 +38,8 @@ class Wishlist(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     product_id = Column(Integer, ForeignKey("products.id"), nullable=False, index=True)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    # v2.1 — price snapshot powering wishlist price-drop alerts
+    price_at_add_egp = Column(Float, nullable=True)
 
 
 class Review(Base):
@@ -100,6 +102,9 @@ class Order(Base):
     status = Column(String(32), default="PLACED", nullable=False, index=True)
     shipping_snapshot_json = Column(Text, default="{}", nullable=False)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    # v2.1 — Instant Trade-In credit applied at checkout (linked TradeInQuote.quote_code)
+    trade_in_quote_code = Column(String(24), nullable=True, index=True)
+    trade_in_credit_egp = Column(Float, default=0.0, nullable=True)
 
     items = relationship("OrderItem", back_populates="order", cascade="all, delete-orphan")
     timeline = relationship("OrderStatusEvent", back_populates="order", cascade="all, delete-orphan")

@@ -7,6 +7,7 @@
 import csv
 import io
 import json
+from datetime import datetime, timezone
 from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -26,8 +27,17 @@ from app.models.commerce import (
     ReturnRequest,
     SearchGap,
 )
+from app.models.trade_in import TradeInQuote
 from app.models.user import User
-from app.schemas.admin_bi import OrderStatusUpdate, RecommendationRequest, ReturnStatusUpdate
+from app.schemas.admin_bi import (
+    TRADEIN_ADMIN_STATUSES,
+    AdminProductUpdate,
+    CopilotSetupRequest,
+    OrderStatusUpdate,
+    RecommendationRequest,
+    ReturnStatusUpdate,
+    TradeInReviewUpdate,
+)
 from app.services.admin_bi_service import (
     LOW_STOCK_THRESHOLD,
     ORDER_STATUSES,
@@ -449,6 +459,333 @@ def create_recommendations(
         limit=payload.limit,
         user_id=current_user.id if current_user else None,
     )
+
+
+# ---------------------------------------------------------------------------
+# v2.1 — Inventory & Pricing Management + Trade-In Approval Queue
+# ---------------------------------------------------------------------------
+
+@admin_router.get("/products")
+def admin_list_products(
+    category: Optional[str] = Query(default=None),
+    search: Optional[str] = Query(default=None, max_length=120),
+    _: User = Depends(staff_only),
+    db: Session = Depends(get_db),
+):
+    """Full catalog listing for the Admin Command Center Inventory & Pricing tab."""
+    q = db.query(Product)
+    if category:
+        q = q.filter(Product.category == category.strip())
+    if search:
+        term = f"%{search.strip()}%"
+        q = q.filter(or_(Product.title.ilike(term), Product.platform.ilike(term), Product.genres_tags.ilike(term)))
+    rows = q.order_by(Product.stock_qty.asc(), Product.id.asc()).all()
+    return {
+        "total": len(rows),
+        "low_stock_threshold": LOW_STOCK_THRESHOLD,
+        "items": [
+            {
+                "id": p.id,
+                "title": p.title,
+                "slug": p.slug,
+                "category": p.category,
+                "platform": p.platform,
+                "price_egp": p.price_egp,
+                "stock_qty": p.stock_qty,
+                "is_featured": p.is_featured,
+                "image_url": p.image_url,
+            }
+            for p in rows
+        ],
+    }
+
+
+@admin_router.patch("/products/{product_id}")
+def admin_update_product(
+    product_id: int,
+    payload: AdminProductUpdate,
+    request: Request,
+    current_user: User = Depends(staff_only),
+    db: Session = Depends(get_db),
+):
+    """Update product EGP pricing, stock quantity, or featured status with full audit logging."""
+    product = db.query(Product).filter(Product.id == product_id).first()
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found.")
+
+    changes: dict[str, Any] = {}
+    if payload.price_egp is not None and round(payload.price_egp, 2) != product.price_egp:
+        changes["price_egp"] = {"from": product.price_egp, "to": round(payload.price_egp, 2)}
+        product.price_egp = round(payload.price_egp, 2)
+    if payload.stock_qty is not None and payload.stock_qty != product.stock_qty:
+        changes["stock_qty"] = {"from": product.stock_qty, "to": payload.stock_qty}
+        product.stock_qty = payload.stock_qty
+    if payload.is_featured is not None and payload.is_featured != product.is_featured:
+        changes["is_featured"] = {"from": product.is_featured, "to": payload.is_featured}
+        product.is_featured = payload.is_featured
+
+    if changes:
+        _audit(db, request, current_user, "PRODUCT_INVENTORY_UPDATED", "product", str(product.id), changes)
+        db.commit()
+        db.refresh(product)
+
+    return {
+        "id": product.id,
+        "title": product.title,
+        "category": product.category,
+        "platform": product.platform,
+        "price_egp": product.price_egp,
+        "stock_qty": product.stock_qty,
+        "is_featured": product.is_featured,
+        "image_url": product.image_url,
+    }
+
+
+def _serialize_tradein(q: TradeInQuote, user: Optional[User]) -> dict[str, Any]:
+    return {
+        "id": q.id,
+        "quote_code": q.quote_code,
+        "user_id": q.user_id,
+        "customer_name": user.full_name if user else "Guest Quote",
+        "customer_email": user.email if user else "",
+        "device_category": q.device_category,
+        "device_model": q.device_model,
+        "condition_grade": q.condition_grade,
+        "cert_code": q.cert_code,
+        "cert_health_grade": q.cert_health_grade,
+        "cert_max_drift_pct": q.cert_max_drift_pct,
+        "base_value_egp": q.base_value_egp,
+        "trade_in_value_egp": q.trade_in_value_egp,
+        "status": q.status,
+        "order_id": q.order_id,
+        "admin_notes": q.admin_notes or "",
+        "reviewed_at": _iso(q.reviewed_at),
+        "created_at": _iso(q.created_at),
+    }
+
+
+@admin_router.get("/trade-ins")
+def admin_list_trade_ins(
+    status: Optional[str] = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=200),
+    _: User = Depends(staff_only),
+    db: Session = Depends(get_db),
+):
+    """List Trade-In quotes & physical inspection approval queue for Admin Command Center."""
+    query = db.query(TradeInQuote)
+    if status:
+        query = query.filter(TradeInQuote.status == status.strip().upper())
+    total = query.count()
+    rows = query.order_by(TradeInQuote.id.desc()).limit(limit).all()
+    user_ids = {r.user_id for r in rows if r.user_id}
+    users = {u.id: u for u in db.query(User).filter(User.id.in_(user_ids)).all()} if user_ids else {}
+    counts = {s: db.query(TradeInQuote).filter(TradeInQuote.status == s).count() for s in TRADEIN_ADMIN_STATUSES}
+    return {
+        "total": total,
+        "statuses": TRADEIN_ADMIN_STATUSES,
+        "counts": counts,
+        "items": [_serialize_tradein(r, users.get(r.user_id)) for r in rows],
+    }
+
+
+@admin_router.patch("/trade-ins/{quote_id}")
+def admin_review_trade_in(
+    quote_id: int,
+    payload: TradeInReviewUpdate,
+    request: Request,
+    current_user: User = Depends(staff_only),
+    db: Session = Depends(get_db),
+):
+    """Approve or reject a customer Trade-In quote in the Admin Command Center queue."""
+    quote = db.query(TradeInQuote).filter(TradeInQuote.id == quote_id).first()
+    if not quote:
+        raise HTTPException(status_code=404, detail="Trade-in quote not found.")
+    previous = quote.status
+    quote.status = payload.status
+    if payload.admin_notes is not None:
+        quote.admin_notes = payload.admin_notes.strip()
+    quote.reviewed_by = current_user.id
+    quote.reviewed_at = datetime.now(timezone.utc)
+
+    _audit(
+        db,
+        request,
+        current_user,
+        "TRADE_IN_REVIEWED",
+        "trade_in_quote",
+        quote.quote_code,
+        {"from": previous, "to": payload.status, "value_egp": quote.trade_in_value_egp},
+    )
+    db.commit()
+    db.refresh(quote)
+    user = db.query(User).filter(User.id == quote.user_id).first() if quote.user_id else None
+    return _serialize_tradein(quote, user)
+
+
+# ---------------------------------------------------------------------------
+# v2.1 — Smart AI Shopping Copilot & Rig / Setup Builder
+# ---------------------------------------------------------------------------
+
+PLAY_STYLE_KEYWORDS: dict[str, list[str]] = {
+    "competitive_sports": ["Sports", "Football", "Basketball", "Multiplayer", "Co-op", "Racing"],
+    "story_rpg": ["RPG", "Story-Rich", "Open-World", "Single-Player", "Fantasy", "Mythology", "Samurai"],
+    "couch_coop": ["Co-op", "Family", "Platformer", "Multiplayer", "Fighting"],
+    "shooter_fighting": ["Shooter", "FPS", "Fighting", "Action", "Arcade"],
+}
+
+
+@public_router.post("/copilot/build-setup")
+def build_copilot_setup(
+    payload: CopilotSetupRequest,
+    current_user: Optional[User] = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    """Context-aware PlayGrid Copilot Rig & Squad Bundle builder tailored to EGP budget, play style & owned gear."""
+    owned = {g.strip().lower() for g in payload.owned_gear}
+    owns_console = any(k in owned for k in ("ps5", "ps4", "console"))
+    owns_extra_pad = any(k in owned for k in ("extra_controller", "controller", "dualsense", "2_controllers"))
+    owns_headset = any(k in owned for k in ("headset", "audio", "pulse"))
+
+    platform = (payload.platform or "PS5").strip().upper()
+    budget = float(payload.budget_egp)
+    remaining = budget
+
+    in_stock = (
+        db.query(Product)
+        .filter(Product.stock_qty > 0)
+        .order_by(Product.is_featured.desc(), Product.price_egp.asc())
+        .all()
+    )
+
+    picked: list[tuple[Product, str]] = []
+
+    # 1. Console anchor if customer does not own one and budget allows
+    if not owns_console:
+        consoles = [
+            p for p in in_stock
+            if p.category == "Consoles" and (p.platform.upper() == platform or platform == "ALL")
+        ] or [p for p in in_stock if p.category == "Consoles"]
+        affordable_consoles = [c for c in consoles if c.price_egp <= remaining * 0.88]
+        if affordable_consoles:
+            chosen_console = sorted(affordable_consoles, key=lambda x: x.price_egp)[0]
+            picked.append((chosen_console, "Primary Console Anchor"))
+            remaining -= chosen_console.price_egp
+
+    # 2. Extra controller if multiplayer / couch co-op (players >= 2) and user lacks a 2nd controller
+    if payload.players >= 2 and not owns_extra_pad:
+        pads = [
+            p for p in in_stock
+            if p.category == "Accessories"
+            and "controller" in p.title.lower()
+            and (p.platform.upper() == platform or platform == "ALL")
+            and p.price_egp <= remaining * 0.72
+        ]
+        if pads:
+            chosen_pad = sorted(pads, key=lambda x: x.price_egp)[0]
+            picked.append((chosen_pad, f"Player 2 Co-Op Controller ({payload.players}P Ready)"))
+            remaining -= chosen_pad.price_egp
+
+    # 3. 3D Audio headset for competitive / story immersion when budget permits
+    if not owns_headset and payload.play_style in ("story_rpg", "shooter_fighting") and remaining >= 5500:
+        headsets = [
+            p for p in in_stock
+            if p.category == "Accessories" and "headset" in p.title.lower() and p.price_egp <= remaining * 0.65
+        ]
+        if headsets:
+            picked.append((headsets[0], "3D Spatial Audio Upgrade"))
+            remaining -= headsets[0].price_egp
+
+    # 4. Curated games matching play style + free-text query within remaining EGP budget
+    style_tags = PLAY_STYLE_KEYWORDS.get(payload.play_style, PLAY_STYLE_KEYWORDS["competitive_sports"])
+    query_words = [w.lower() for w in payload.query.split() if len(w) >= 3]
+    picked_ids = {p.id for p, _ in picked}
+
+    candidate_games = [
+        p for p in in_stock
+        if p.category == "Games"
+        and p.id not in picked_ids
+        and (p.platform.upper() == platform or platform == "ALL" or p.platform.upper() == "PS4")
+    ]
+
+    def _score_game(prod: Product) -> float:
+        hay = f"{prod.title} {prod.genres_tags} {prod.description}".lower()
+        score = sum(3.0 for tag in style_tags if tag.lower() in hay)
+        score += sum(4.0 for w in query_words if w in hay)
+        if prod.is_featured:
+            score += 1.5
+        if prod.platform.upper() == platform:
+            score += 1.0
+        return score
+
+    ranked_games = sorted(candidate_games, key=lambda g: (-_score_game(g), g.price_egp))
+    for game in ranked_games:
+        if len([1 for p, _ in picked if p.category == "Games"]) >= 3:
+            break
+        if game.price_egp <= remaining:
+            picked.append((game, "Play-Style Match"))
+            remaining -= game.price_egp
+
+    # Fallback: always suggest at least the best-matching affordable item even on tight budgets
+    if not picked and ranked_games:
+        cheapest = min(ranked_games, key=lambda g: g.price_egp)
+        picked.append((cheapest, "Closest Budget Match"))
+        remaining = max(0.0, budget - cheapest.price_egp)
+
+    subtotal_egp = round(sum(p.price_egp for p, _ in picked), 2)
+    squad_discount_pct = {2: 8.0, 3: 12.0, 4: 15.0}.get(payload.players, 0.0) if len(picked) >= 2 else 0.0
+    squad_savings_egp = round(subtotal_egp * (squad_discount_pct / 100.0), 2)
+    squad_total_egp = round(subtotal_egp - squad_savings_egp, 2)
+    per_player_egp = round(squad_total_egp / max(1, payload.players), 2)
+
+    db.add(
+        RecommendationLog(
+            user_id=current_user.id if current_user else None,
+            query_text=f"[Copilot:{payload.play_style}|{payload.players}P] {payload.query or 'Setup Builder'}",
+            extracted_budget_egp=payload.budget_egp,
+            recommended_product_ids=json.dumps([p.id for p, _ in picked]),
+        )
+    )
+    db.commit()
+
+    return {
+        "budget_egp": payload.budget_egp,
+        "platform": platform,
+        "play_style": payload.play_style,
+        "players": payload.players,
+        "owned_gear": list(owned),
+        "subtotal_egp": subtotal_egp,
+        "remaining_budget_egp": round(max(0.0, budget - subtotal_egp), 2),
+        "within_budget": subtotal_egp <= budget,
+        "squad_bundle": {
+            "eligible": len(picked) >= 2 and payload.players >= 2,
+            "squad_size": payload.players,
+            "discount_pct": squad_discount_pct,
+            "savings_egp": squad_savings_egp,
+            "squad_total_egp": squad_total_egp,
+            "per_player_egp": per_player_egp,
+        },
+        "items": [
+            {
+                "product_id": p.id,
+                "title": p.title,
+                "category": p.category,
+                "platform": p.platform,
+                "price_egp": p.price_egp,
+                "stock_qty": p.stock_qty,
+                "image_url": p.image_url,
+                "role_in_rig": role_label,
+                "quantity": 1,
+            }
+            for p, role_label in picked
+        ],
+        "cart_payload": [{"product_id": p.id, "quantity": 1} for p, _ in picked],
+        "summary": (
+            f"Built a {len(picked)}-item {platform} setup for {subtotal_egp:,.0f} EGP "
+            f"({round(max(0.0, budget - subtotal_egp)):,.0f} EGP under your {payload.budget_egp:,.0f} EGP budget)."
+            if subtotal_egp <= budget
+            else f"Closest {platform} match at {subtotal_egp:,.0f} EGP."
+        ),
+    }
 
 
 # Single router mounted by app/main.py

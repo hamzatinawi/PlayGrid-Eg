@@ -36,7 +36,9 @@ export function SettingsProvider({ children }) {
     } catch {
       // Ignore storage quota errors
     }
+    const meta = SUPPORTED_LANGUAGES.find((l) => l.code === settings.language) || SUPPORTED_LANGUAGES[0];
     document.documentElement.lang = settings.language;
+    document.documentElement.dir = meta.dir;
     document.documentElement.classList.toggle('reduce-motion', Boolean(settings.reducedMotion));
   }, [settings]);
 

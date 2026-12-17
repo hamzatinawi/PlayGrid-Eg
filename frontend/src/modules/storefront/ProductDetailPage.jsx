@@ -9,14 +9,17 @@ import {
   ShieldCheck,
   ShoppingBag,
   Star,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import { useCart } from '../../context/CartContext';
+import { useSettings } from '../../context/SettingsContext';
 import { useToast } from '../../context/ToastContext';
 import TrustBadges from './TrustBadges';
-import Product3DViewer from './Product3DViewer';
 import TradeInCalculator from './TradeInCalculator';
-import { addToCart, useStorefrontState } from './storefrontState';
+import { useStorefrontState } from './storefrontState';
 
 /**
  * Product Detail page showing specs, live Serial Vault & Gamepad Lab badges,
@@ -25,16 +28,21 @@ import { addToCart, useStorefrontState } from './storefrontState';
 export default function ProductDetailPage() {
   const { productId } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, demoLogin } = useAuth();
+  const { addToCart } = useCart();
+  const { language } = useSettings();
+  const isAr = language === 'ar';
   const { showToast } = useToast();
   const { tradeInCreditEgp } = useStorefrontState();
 
   const [product, setProduct] = useState(null);
   const [reviews, setReviews] = useState([]);
+  const [angles, setAngles] = useState([]);
+  const [activeAngleIdx, setActiveAngleIdx] = useState(0);
+  const [zoomed, setZoomed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [inWishlist, setInWishlist] = useState(false);
-  const [viewMode, setViewMode] = useState('3d');
 
   const [rating, setRating] = useState(5);
   const [reviewTitle, setReviewTitle] = useState('');
@@ -51,6 +59,9 @@ export default function ProductDetailPage() {
       ]);
       setProduct(prodRes.data);
       setReviews(revRes.data || []);
+      setAngles([]);
+      setActiveAngleIdx(0);
+      setZoomed(false);
     } catch (err) {
       setError(err.response?.data?.detail || 'Product not found.');
     } finally {
@@ -93,9 +104,18 @@ export default function ProductDetailPage() {
     }
   };
 
-  const handleAddAndCheckout = () => {
-    addToCart(product, 1);
-    showToast(`Added '${product.title}' to cart.`, 'success');
+  const handleAddAndCheckout = async (goCheckout = false) => {
+    if (!user) {
+      try {
+        await demoLogin('customer');
+      } catch {
+        showToast('Please sign in to add items to your cart.', 'warning');
+        navigate('/login');
+        return;
+      }
+    }
+    const ok = await addToCart(product.id, 1);
+    if (ok && goCheckout) navigate('/checkout');
   };
 
   const handleReviewSubmit = async (e) => {
@@ -145,7 +165,7 @@ export default function ProductDetailPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link to="/store" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-cyan-300">
-          <ArrowLeft className="w-4 h-4" /> Back to Storefront
+          <ArrowLeft className="w-4 h-4" /> {isAr ? 'العودة إلى المتجر' : 'Back to Store'}
         </Link>
         <span className="text-xs font-mono text-slate-400">
           SKU #{product.id} · {product.platform} · {product.category}
@@ -153,38 +173,11 @@ export default function ProductDetailPage() {
       </div>
 
       <div className="grid lg:grid-cols-12 gap-8 items-start">
-        {/* Left: Visual / 3D Viewer Slot */}
+        {/* Left: HD Product Studio Gallery & Multi-Angle Inspection */}
         <div className="lg:col-span-6 space-y-4">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setViewMode('3d')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
-                viewMode === '3d'
-                  ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/50'
-                  : 'bg-[#111827] text-slate-300 border-slate-800 hover:border-slate-700'
-              }`}
-            >
-              360° Interactive 3D Viewer
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('photo')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
-                viewMode === 'photo'
-                  ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/50'
-                  : 'bg-[#111827] text-slate-300 border-slate-800 hover:border-slate-700'
-              }`}
-            >
-              Product Photo
-            </button>
-          </div>
-
-          {viewMode === '3d' ? (
-            <Product3DViewer productId={product.id} />
-          ) : (
-            <div className="rounded-2xl bg-[#111827] border border-slate-800 overflow-hidden shadow-2xl">
-              <div className="px-4 py-2.5 bg-[#0b1120] border-b border-slate-800 flex items-center justify-between gap-2">
+          <div className="rounded-3xl bg-[#0f1522]/90 border border-white/[0.08] overflow-hidden shadow-2xl">
+            <div className="px-4 py-2.5 bg-[#0b1120] border-b border-slate-800 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
                 <span className="px-2.5 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-xs font-mono text-cyan-300">
                   {product.platform}
                 </span>
@@ -198,50 +191,90 @@ export default function ProductDetailPage() {
                   {isPreOwned ? `VERIFIED PRE-OWNED (${product.condition_grade})` : 'NEW FACTORY SEALED'}
                 </span>
               </div>
-              <div className="relative aspect-[4/3] w-full bg-slate-950/90 flex items-center justify-center p-4 overflow-hidden">
-                {product.image_url ? (
-                  <>
-                    <img
-                      src={product.image_url}
-                      alt=""
-                      aria-hidden="true"
-                      className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-25 scale-110 pointer-events-none"
-                    />
-                    <img
-                      src={product.image_url}
-                      alt={product.title}
-                      className="relative z-10 max-h-full max-w-full w-auto h-auto object-contain rounded-xl shadow-[0_12px_32px_rgba(0,0,0,0.7)]"
-                    />
-                  </>
-                ) : (
-                  <div className="flex flex-col items-center gap-3 text-slate-500">
-                    <Gamepad2 className="w-16 h-16 text-cyan-500/60" />
-                    <span className="text-xs font-mono uppercase">{product.platform} · {product.category}</span>
-                  </div>
-                )}
-              </div>
+              <button
+                type="button"
+                onClick={() => setZoomed((z) => !z)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-semibold text-cyan-300"
+              >
+                {zoomed ? <ZoomOut className="w-3.5 h-3.5" /> : <ZoomIn className="w-3.5 h-3.5" />}
+                {zoomed ? (isAr ? 'تصغير' : 'Reset Zoom') : isAr ? 'تكبير 2x' : 'Inspect 2x'}
+              </button>
             </div>
-          )}
+
+            <div
+              onClick={() => setZoomed((z) => !z)}
+              className="relative aspect-[4/3] w-full bg-slate-950/90 flex items-center justify-center p-4 overflow-hidden cursor-zoom-in"
+            >
+              {(angles[activeAngleIdx]?.image_url || product.image_url) ? (
+                <>
+                  <img
+                    src={angles[activeAngleIdx]?.image_url || product.image_url}
+                    alt=""
+                    aria-hidden="true"
+                    className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-25 scale-110 pointer-events-none"
+                  />
+                  <img
+                    src={angles[activeAngleIdx]?.image_url || product.image_url}
+                    alt={product.title}
+                    className={`relative z-10 max-h-full max-w-full w-auto h-auto object-contain rounded-xl shadow-[0_12px_32px_rgba(0,0,0,0.7)] transition-transform duration-300 ${
+                      zoomed ? 'scale-150 cursor-zoom-out' : 'hover:scale-[1.03]'
+                    }`}
+                  />
+                </>
+              ) : (
+                <div className="flex flex-col items-center gap-3 text-slate-500">
+                  <Gamepad2 className="w-16 h-16 text-cyan-500/60" />
+                  <span className="text-xs font-mono uppercase">{product.platform} · {product.category}</span>
+                </div>
+              )}
+            </div>
+
+            {angles.length > 1 && (
+              <div className="px-4 py-3 bg-[#0b1120] border-t border-slate-800 flex items-center gap-2 overflow-x-auto no-scrollbar">
+                {angles.map((ang, idx) => (
+                  <button
+                    key={ang.id || idx}
+                    type="button"
+                    onClick={() => {
+                      setActiveAngleIdx(idx);
+                      setZoomed(false);
+                    }}
+                    className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold border whitespace-nowrap transition-all ${
+                      activeAngleIdx === idx
+                        ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50'
+                        : 'bg-[#111827] text-slate-300 border-slate-800 hover:border-slate-700'
+                    }`}
+                  >
+                    {ang.label || `Angle ${idx + 1}`}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
 
           <div className="grid grid-cols-3 gap-3 text-xs">
             <div className="p-3 rounded-xl bg-[#111827] border border-slate-800">
-              <span className="text-slate-400 block">PEGI Rating</span>
+              <span className="text-slate-400 block">{isAr ? 'التصنيف العمري' : 'PEGI Rating'}</span>
               <span className="font-mono font-bold text-white mt-0.5 block">{product.pegi_rating}</span>
             </div>
             <div className="p-3 rounded-xl bg-[#111827] border border-slate-800">
-              <span className="text-slate-400 block">Warranty</span>
-              <span className="font-mono font-bold text-emerald-300 mt-0.5 block">{product.warranty_months} Months</span>
+              <span className="text-slate-400 block">{isAr ? 'الضمان' : 'Warranty'}</span>
+              <span className="font-mono font-bold text-emerald-300 mt-0.5 block">
+                {product.warranty_months} {isAr ? 'شهر' : 'Months'}
+              </span>
             </div>
             <div className="p-3 rounded-xl bg-[#111827] border border-slate-800">
-              <span className="text-slate-400 block">Inventory</span>
-              <span className="font-mono font-bold text-cyan-300 mt-0.5 block">{product.stock_qty} in Cairo Hub</span>
+              <span className="text-slate-400 block">{isAr ? 'المخزون المتاح' : 'Inventory'}</span>
+              <span className="font-mono font-bold text-cyan-300 mt-0.5 block">
+                {product.stock_qty} {isAr ? 'متاح بالقاهرة' : 'in Cairo Hub'}
+              </span>
             </div>
           </div>
         </div>
 
         {/* Right: Product Info + Live Trust Badges */}
         <div className="lg:col-span-6 space-y-5">
-          <div className="p-6 rounded-2xl bg-[#111827] border border-slate-800 space-y-5 shadow-xl">
+          <div className="p-6 rounded-3xl bg-[#0f1522]/90 border border-white/[0.08] space-y-5 shadow-xl">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="px-2.5 py-0.5 rounded-full bg-violet-500/15 border border-violet-500/40 text-[11px] font-mono text-violet-300">
@@ -263,9 +296,9 @@ export default function ProductDetailPage() {
 
             <div className="p-4 rounded-xl bg-[#090d16] border border-slate-800 flex flex-wrap items-center justify-between gap-4">
               <div>
-                <p className="text-xs text-slate-400">Price (Egypt Retail EGP)</p>
+                <p className="text-xs text-slate-400">{isAr ? 'السعر الرسمي في مصر' : 'Price (Egypt Retail EGP)'}</p>
                 <p className="text-3xl font-extrabold font-mono text-emerald-300">
-                  {product.price_egp.toLocaleString()} EGP
+                  {product.price_egp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
                 </p>
                 {tradeInCreditEgp > 0 && (
                   <p className="text-xs font-mono text-cyan-300 mt-1">
@@ -291,21 +324,19 @@ export default function ProductDetailPage() {
                 <button
                   type="button"
                   disabled={product.stock_qty <= 0}
-                  onClick={handleAddAndCheckout}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white font-bold text-sm shadow-lg disabled:opacity-40"
+                  onClick={() => handleAddAndCheckout(false)}
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm shadow-lg shadow-blue-600/25 disabled:opacity-40 transition-all"
                 >
                   <ShoppingBag className="w-4 h-4" />
-                  Add to Cart
+                  {isAr ? 'أضف للسلة' : 'Add to Cart'}
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    addToCart(product, 1);
-                    navigate('/checkout');
-                  }}
-                  className="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-white"
+                  disabled={product.stock_qty <= 0}
+                  onClick={() => handleAddAndCheckout(true)}
+                  className="px-4 py-3 rounded-full bg-white/[0.07] hover:bg-white/[0.12] border border-white/[0.1] text-xs font-semibold text-white disabled:opacity-40 transition-colors"
                 >
-                  Buy Now
+                  {isAr ? 'اشتري الآن' : 'Buy Now'}
                 </button>
               </div>
             </div>

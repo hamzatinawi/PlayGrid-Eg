@@ -8,7 +8,9 @@ OrderStatusType = Literal[
     "PLACED",
     "CONFIRMED",
     "PACKED",
+    "DIAGNOSTIC_VERIFIED",
     "SHIPPED",
+    "OUT_FOR_DELIVERY",
     "DELIVERED",
     "RETURN_REQUESTED",
 ]
@@ -17,6 +19,11 @@ OrderStatusType = Literal[
 class CartItemAddRequest(BaseModel):
     product_id: int = Field(..., gt=0)
     quantity: int = Field(default=1, ge=1, le=99)
+
+
+class CartBulkAddRequest(BaseModel):
+    items: list[CartItemAddRequest] = Field(..., min_length=1, max_length=25)
+    replace_existing: bool = False
 
 
 class CartItemUpdateRequest(BaseModel):
@@ -85,6 +92,16 @@ class OrderCreateRequest(BaseModel):
     city: Optional[str] = Field(default=None, max_length=80)
     shipping_address: Optional[str] = Field(default=None, max_length=500)
     notes: str = Field(default="", max_length=300)
+    # v2.1 — apply an Instant Trade-In quote as checkout credit
+    trade_in_quote_code: Optional[str] = Field(default=None, max_length=24)
+
+    @field_validator("trade_in_quote_code")
+    @classmethod
+    def normalize_trade_in_code(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip().upper()
+        return cleaned or None
 
     @field_validator("payment_method", mode="before")
     @classmethod
@@ -139,11 +156,22 @@ class OrderSummaryResponse(BaseModel):
     shipping: ShippingSnapshot
     item_count: int
     created_at: datetime
+    trade_in_quote_code: Optional[str] = None
+    trade_in_credit_egp: float = 0.0
+
+
+class TrackingStage(BaseModel):
+    key: str
+    label: str
+    reached: bool
+    current: bool
+    reached_at: Optional[datetime] = None
 
 
 class OrderDetailResponse(OrderSummaryResponse):
     items: list[OrderItemResponse] = []
     timeline: list[OrderStatusEventResponse] = []
+    tracking: list[TrackingStage] = []
 
 
 class InvoiceDataResponse(BaseModel):
@@ -161,3 +189,5 @@ class InvoiceDataResponse(BaseModel):
     total_egp: float
     items: list[OrderItemResponse] = []
     verification_url: str
+    trade_in_quote_code: Optional[str] = None
+    trade_in_credit_egp: float = 0.0

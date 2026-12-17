@@ -2,13 +2,17 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRightLeft, ShieldCheck } from 'lucide-react';
 import api from '../../api/client';
+import { useSettings } from '../../context/SettingsContext';
 import TradeInCalculator from './TradeInCalculator';
+import { ProToolsHubBar } from '../../components/HubSubNav';
 
 /**
  * Standalone Instant Trade-In Hub (/trade-in) accessible from Navbar.
  * Allows selecting any catalog upgrade target and inspecting applied checkout credit.
  */
 export default function TradeInPage() {
+  const { language } = useSettings();
+  const isAr = language === 'ar';
   const [products, setProducts] = useState([]);
   const [selectedProductId, setSelectedProductId] = useState('');
   const [appliedQuote, setAppliedQuote] = useState(() => {
@@ -35,19 +39,22 @@ export default function TradeInPage() {
   const targetProduct = products.find((p) => String(p.id) === String(selectedProductId)) || null;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <div className="max-w-5xl mx-auto px-3.5 sm:px-6 py-5 sm:py-8 space-y-5">
+      <ProToolsHubBar />
       <div className="p-6 rounded-2xl bg-gradient-to-r from-emerald-950/50 via-[#111827] to-cyan-950/50 border border-emerald-500/35 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <span className="text-[11px] font-mono uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5" />
-            Role 2 · Instant Trade-In &amp; Hardware Upgrade Engine
+            PlayGrid EG · Instant Trade-In &amp; Hardware Upgrade Engine
           </span>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-white flex items-center gap-2.5">
             <ArrowRightLeft className="w-7 h-7 text-emerald-400" />
-            Egyptian Console &amp; Controller Trade-In
+            {isAr ? 'حاسبة الاستبدال الفوري للأجهزة والدراعات' : 'Egyptian Console & Controller Trade-In'}
           </h1>
           <p className="text-xs text-slate-300 max-w-2xl">
-            Get instant EGP credit for your PS5, PS4, DualSense, or game discs—and unlock up to <strong className="text-cyan-300">+15% bonus valuation</strong> with a verified Gamepad Lab certificate.
+            {isAr
+              ? 'احصل على رصيد فوري بالجنيه مقابل جهاز PS5 أو PS4 أو DualSense — واكسب حتى +15% زيادة بشهادة معمل الهاردوير.'
+              : 'Get instant EGP credit for your PS5, PS4, DualSense, or game discs—and unlock up to +15% bonus valuation with a verified Gamepad Lab certificate.'}
           </p>
         </div>
         <Link

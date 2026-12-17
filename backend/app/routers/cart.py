@@ -12,7 +12,7 @@ from app.core.rbac import get_current_user
 from app.database import get_db
 from app.models.commerce import CartItem, Product
 from app.models.user import User
-from app.schemas.checkout import CartItemAddRequest, CartItemUpdateRequest, CartResponse
+from app.schemas.checkout import CartBulkAddRequest, CartItemAddRequest, CartItemUpdateRequest, CartResponse
 from app.services.checkout_service import build_cart_response
 
 router = APIRouter(prefix="/cart", tags=["Shopping Cart"])
@@ -149,6 +149,40 @@ def add_to_cart(
 ):
     """Add a product to the authenticated user's cart with stock validation."""
     return _add_or_increment_cart_item(payload, current_user, db)
+
+
+@router.post("/bulk", response_model=CartResponse, status_code=status.HTTP_201_CREATED)
+def bulk_add_to_cart(
+    payload: CartBulkAddRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """One-tap add an entire Rig/Setup or Squad Bundle to the customer's persistent cart."""
+    if payload.replace_existing:
+        db.query(CartItem).filter(CartItem.user_id == current_user.id).delete(synchronize_session=False)
+        db.flush()
+
+    for item in payload.items:
+        product = db.query(Product).filter(Product.id == item.product_id).first()
+        if not product or product.stock_qty <= 0:
+            continue
+        existing = (
+            db.query(CartItem)
+            .filter(CartItem.user_id == current_user.id, CartItem.product_id == product.id)
+            .first()
+        )
+        if existing:
+            existing.quantity = min(product.stock_qty, existing.quantity + item.quantity)
+        else:
+            db.add(
+                CartItem(
+                    user_id=current_user.id,
+                    product_id=product.id,
+                    quantity=min(product.stock_qty, item.quantity),
+                )
+            )
+    db.commit()
+    return build_cart_response(db, current_user.id)
 
 
 @router.patch("/{item_id}", response_model=CartResponse)

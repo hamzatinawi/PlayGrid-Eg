@@ -23,6 +23,7 @@ from app.core.audit import log_audit_event
 from app.core.rbac import get_client_ip, get_current_user
 from app.database import get_db
 from app.models.commerce import CartItem, Order, OrderItem, OrderStatusEvent, Product
+from app.models.trade_in import TradeInQuote
 from app.models.user import User
 from app.schemas.checkout import (
     InvoiceDataResponse,
@@ -121,6 +122,33 @@ def place_order(
             coupon.used_count += 1
             coupon_id = coupon.id
 
+        # v2.1 — Instant Trade-In credit (quote must be fresh and belong to this customer or be a guest quote)
+        trade_in_quote = None
+        trade_in_credit = 0.0
+        if payload.trade_in_quote_code:
+            trade_in_quote = (
+                db.query(TradeInQuote)
+                .filter(TradeInQuote.quote_code == payload.trade_in_quote_code)
+                .first()
+            )
+            if not trade_in_quote:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail=f"Trade-in quote '{payload.trade_in_quote_code}' was not found.",
+                )
+            if trade_in_quote.user_id not in (None, current_user.id):
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="This trade-in quote belongs to another account.",
+                )
+            if trade_in_quote.status != "QUOTED":
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Trade-in quote '{trade_in_quote.quote_code}' was already used ({trade_in_quote.status}).",
+                )
+            trade_in_credit = round(min(float(trade_in_quote.trade_in_value_egp), total_egp), 2)
+            total_egp = round(max(0.0, total_egp - trade_in_credit), 2)
+
         for cart_item, product in paired_items:
             product.stock_qty -= cart_item.quantity
 
@@ -144,9 +172,16 @@ def place_order(
             payment_reference=payment_ref,
             status="PLACED",
             shipping_snapshot_json=json.dumps(shipping_snapshot),
+            trade_in_quote_code=trade_in_quote.quote_code if trade_in_quote else None,
+            trade_in_credit_egp=trade_in_credit,
         )
         db.add(order)
         db.flush()
+
+        if trade_in_quote is not None:
+            trade_in_quote.status = "PENDING_INSPECTION"
+            trade_in_quote.order_id = order.id
+            trade_in_quote.user_id = current_user.id
 
         for cart_item, product in paired_items:
             db.add(
@@ -183,6 +218,8 @@ def place_order(
                 "total_egp": order.total_egp,
                 "discount_egp": order.discount_egp,
                 "coupon_code": payload.coupon_code,
+                "trade_in_quote_code": order.trade_in_quote_code,
+                "trade_in_credit_egp": trade_in_credit,
             },
             ip_address=get_client_ip(request),
             commit=False,
@@ -256,6 +293,8 @@ def download_order_invoice_pdf(
         total_egp=detail.total_egp,
         items=detail.items,
         verification_url=verification_url,
+        trade_in_quote_code=detail.trade_in_quote_code,
+        trade_in_credit_egp=detail.trade_in_credit_egp,
     )
     pdf_bytes = build_order_invoice_pdf(invoice_data)
     return StreamingResponse(

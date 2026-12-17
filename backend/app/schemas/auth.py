@@ -17,6 +17,10 @@ class UserLoginRequest(BaseModel):
     password: str = Field(..., min_length=1, max_length=128)
 
 
+class DemoLoginRequest(BaseModel):
+    persona: str = Field(default="customer", min_length=2, max_length=150)
+
+
 class UserProfileResponse(BaseModel):
     id: int
     full_name: str

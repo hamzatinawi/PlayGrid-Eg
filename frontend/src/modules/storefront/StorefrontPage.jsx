@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
+  BellRing,
   Gamepad2,
   GitCompare,
   Heart,
@@ -18,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import api from '../../api/client';
+import { StoreHubBar } from '../../components/HubSubNav';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useSettings } from '../../context/SettingsContext';
@@ -42,20 +44,26 @@ const BILINGUAL_QUICK_CHIPS = [
 export default function StorefrontPage() {
   const { user } = useAuth();
   const { items: cartItems, itemCount, subtotalEgp, addToCart } = useCart();
-  const { preferredPlatform } = useSettings();
+  const { preferredPlatform, t } = useSettings();
+  const s = t.store;
   const { showToast } = useToast();
   const { tradeInCreditEgp } = useStorefrontState();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const urlQuery = searchParams.get('q') || '';
+  const urlMaxPrice = Number(searchParams.get('max_price')) || 30000;
+  const urlCondition = searchParams.get('condition') || '';
 
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [addingId, setAddingId] = useState(null);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(urlQuery);
+  const [priceDrops, setPriceDrops] = useState([]);
   const [category, setCategory] = useState('');
   const [platform, setPlatform] = useState(() => preferredPlatform || '');
-  const [condition, setCondition] = useState('');
+  const [condition, setCondition] = useState(urlCondition);
   const [pegi, setPegi] = useState('');
-  const [maxPrice, setMaxPrice] = useState(30000);
+  const [maxPrice, setMaxPrice] = useState(urlMaxPrice);
   const [sort, setSort] = useState('featured');
   const [onlyWishlist, setOnlyWishlist] = useState(false);
 
@@ -65,13 +73,24 @@ export default function StorefrontPage() {
   const [finderOpen, setFinderOpen] = useState(true);
 
   useEffect(() => {
+    setSearch(urlQuery);
+    if (searchParams.get('max_price')) setMaxPrice(Number(searchParams.get('max_price')));
+    if (searchParams.get('condition')) setCondition(searchParams.get('condition'));
+  }, [urlQuery, searchParams]);
+
+  useEffect(() => {
     if (!user) {
       setWishlistIds(new Set());
+      setPriceDrops([]);
       return;
     }
     api
       .get('/wishlist')
-      .then((res) => setWishlistIds(new Set((res.data || []).map((w) => w.product_id))))
+      .then((res) => {
+        const list = res.data || [];
+        setWishlistIds(new Set(list.map((w) => w.product_id)));
+        setPriceDrops(list.filter((w) => w.has_price_drop));
+      })
       .catch(() => {});
   }, [user]);
 
@@ -175,21 +194,48 @@ export default function StorefrontPage() {
   const cartQtyMap = new Map(cartItems.map((item) => [item.product_id, item.quantity]));
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 pb-24">
+    <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-5 pb-12">
+      <StoreHubBar />
+
+      {/* Wishlist Price-Drop Alert Banner */}
+      {priceDrops.length > 0 && (
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-emerald-950/60 via-[#111827] to-cyan-950/40 border border-emerald-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-2.5">
+            <BellRing className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5 sm:mt-0" />
+            <div className="text-xs">
+              <p className="font-bold text-white">
+                {s.priceDropTitle} ({priceDrops.length})
+              </p>
+              <p className="text-slate-300 mt-0.5">
+                {priceDrops
+                  .slice(0, 2)
+                  .map((d) => `${d.product?.title}: -${Number(d.price_drop_egp).toLocaleString()} EGP (-${d.price_drop_pct}%)`)
+                  .join(' · ')}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setOnlyWishlist(true)}
+            className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold shrink-0"
+          >
+            {s.viewDrops}
+          </button>
+        </div>
+      )}
+
       {/* Storefront Hero Header */}
-      <div className="p-6 rounded-2xl bg-gradient-to-r from-cyan-950/50 via-[#111827] to-violet-950/40 border border-cyan-500/30 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xl">
+      <div className="p-5 sm:p-6 rounded-3xl bg-[#0f1522]/90 border border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xl">
         <div className="space-y-1">
           <span className="text-[11px] font-mono uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-            Verified Gaming Catalog · Bilingual Search &amp; Anti-Theft Hardware
+            {s.badge}
           </span>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-white flex items-center gap-2.5">
             <Store className="w-7 h-7 text-cyan-400" />
-            PlayGrid EG Catalog ({displayedProducts.length} Items)
+            {s.title} ({displayedProducts.length})
           </h1>
-          <p className="text-xs text-slate-300">
-            Search in English or Egyptian Arabic, inspect 3D models, compare specs side-by-side, and verify pre-owned hardware live.
-          </p>
+          <p className="text-xs text-slate-300">{s.subtitle}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -197,13 +243,13 @@ export default function StorefrontPage() {
             to="/squad-bundles"
             className="px-3.5 py-2 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/40 text-xs font-semibold text-violet-200 transition-colors"
           >
-            Squad Split Bundles (Up to 15% Off)
+            {s.squadCta}
           </Link>
           <Link
             to="/trade-in"
             className="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-xs font-semibold text-emerald-200 transition-colors"
           >
-            Trade-In Calculator
+            {s.tradeCta}
           </Link>
           <Link
             to="/checkout"
@@ -219,13 +265,13 @@ export default function StorefrontPage() {
       </div>
 
       {/* Condition Tabs + Search Bar */}
-      <div className="p-5 rounded-2xl bg-[#111827] border border-slate-800 space-y-4">
+      <div className="p-4 sm:p-5 rounded-3xl bg-[#0f1522]/85 border border-white/[0.08] space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2">
             {[
-              { value: '', label: 'All Listings' },
-              { value: 'NEW', label: 'Factory Sealed (New)' },
-              { value: 'VERIFIED_PRE_OWNED', label: 'Verified Pre-Owned' },
+              { value: '', label: s.allListings },
+              { value: 'NEW', label: s.newSealed },
+              { value: 'VERIFIED_PRE_OWNED', label: s.preOwned },
             ].map((tab) => (
               <button
                 key={tab.value || 'all'}
@@ -251,7 +297,7 @@ export default function StorefrontPage() {
                 }`}
               >
                 <Heart className="w-3.5 h-3.5" />
-                Wishlist ({wishlistIds.size})
+                {s.wishlist} ({wishlistIds.size})
               </button>
             )}
           </div>
@@ -418,7 +464,7 @@ export default function StorefrontPage() {
           </div>
         </div>
       ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
           {displayedProducts.map((p) => {
             const isPreOwned = p.condition === 'VERIFIED_PRE_OWNED';
             const inWishlist = wishlistIds.has(p.id);
@@ -427,159 +473,124 @@ export default function StorefrontPage() {
             return (
               <div
                 key={p.id}
-                className={`rounded-2xl bg-[#111827] border transition-all overflow-hidden flex flex-col justify-between shadow-lg ${
-                  isPreOwned
-                    ? 'border-emerald-500/35 hover:border-emerald-400/70'
-                    : 'border-slate-800 hover:border-cyan-500/40'
-                }`}
+                className="group rounded-2xl bg-[#0f1522]/90 border border-white/[0.08] hover:border-blue-500/50 hover:-translate-y-0.5 transition-all duration-200 overflow-hidden flex flex-col justify-between shadow-lg"
               >
                 <div>
-                  {/* Dedicated Metadata Header Bar (outside cover artwork) */}
-                  <div className="px-3.5 py-2.5 bg-[#0b1120] border-b border-slate-800/80 flex items-center justify-between gap-2">
-                    <span
-                      className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border whitespace-nowrap ${
-                        isPreOwned
-                          ? 'bg-emerald-950/90 text-emerald-300 border-emerald-500/50'
-                          : 'bg-slate-900/90 text-slate-300 border-slate-700'
-                      }`}
-                    >
-                      {isPreOwned ? `PRE-OWNED · ${p.condition_grade}` : 'NEW SEALED'}
-                    </span>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-[10px] font-mono text-cyan-300">
-                        {p.platform}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-[10px] font-mono text-slate-300">
-                        PEGI {p.pegi_rating}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Framed Artwork Container (full cover/hardware visible with dark vignette) */}
-                  <Link
-                    to={`/store/${p.id}`}
-                    className="relative block aspect-[4/3] w-full bg-slate-950/90 overflow-hidden p-3 flex items-center justify-center group border-b border-slate-800/60"
-                  >
-                    {p.image_url ? (
-                      <>
+                  {/* PlayStation Store Artwork-First Square Cover */}
+                  <div className="relative aspect-[4/3] w-full bg-[#070a12] overflow-hidden">
+                    <Link to={`/store/${p.id}`} className="block w-full h-full">
+                      {p.image_url ? (
                         <img
                           src={p.image_url}
-                          alt=""
-                          aria-hidden="true"
-                          className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-25 scale-110 pointer-events-none"
+                          alt={p.title}
+                          loading="lazy"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
                         />
-                        <div className="relative z-10 w-full h-full flex items-center justify-center rounded-xl bg-slate-950/60 ring-1 ring-inset ring-white/10 overflow-hidden p-1.5">
-                          <img
-                            src={p.image_url}
-                            alt={p.title}
-                            className="max-h-full max-w-full w-auto h-auto object-contain rounded-lg shadow-[0_8px_24px_rgba(0,0,0,0.65)] brightness-[0.95] contrast-[1.03] group-hover:scale-[1.04] transition-transform duration-300"
-                            onError={(e) => {
-                              e.currentTarget.style.display = 'none';
-                            }}
-                          />
-                          <div className="pointer-events-none absolute inset-0 rounded-xl shadow-[inset_0_0_28px_rgba(2,6,23,0.75)]" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <Gamepad2 className="w-12 h-12 text-slate-700" />
                         </div>
-                      </>
-                    ) : (
-                      <Gamepad2 className="w-12 h-12 text-slate-700 group-hover:text-cyan-400 transition-colors" />
-                    )}
-                  </Link>
+                      )}
+                    </Link>
 
-                  <div className="p-4 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-[11px] font-mono text-violet-300 flex items-center gap-1">
-                        <Tag className="w-3 h-3" /> {p.category}
-                      </p>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => toggleWishlist(p)}
-                          title={inWishlist ? 'Remove from wishlist' : 'Save to wishlist'}
-                          className={`p-1.5 rounded-lg border transition-colors ${
-                            inWishlist
-                              ? 'bg-rose-500/15 border-rose-500/40 text-rose-400'
-                              : 'bg-[#090d16] border-slate-800 text-slate-400 hover:text-rose-300'
-                          }`}
-                        >
-                          <Heart className={`w-3.5 h-3.5 ${inWishlist ? 'fill-rose-400' : ''}`} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => toggleCompare(p.id)}
-                          title="Compare product"
-                          className={`p-1.5 rounded-lg border transition-colors ${
-                            inCompare
-                              ? 'bg-cyan-500/15 border-cyan-500/50 text-cyan-300'
-                              : 'bg-[#090d16] border-slate-800 text-slate-400 hover:text-cyan-300'
-                          }`}
-                        >
-                          <GitCompare className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
+
+                    {/* Top-Left Condition Pill */}
+                    {isPreOwned && (
+                      <span className="absolute top-2.5 start-2.5 px-2 py-0.5 rounded-md bg-emerald-500/95 text-slate-950 text-[9px] font-mono font-extrabold shadow">
+                        PRE-OWNED · {p.condition_grade}
+                      </span>
+                    )}
+
+                    {/* Top-Right Floating Glass Actions */}
+                    <div className="absolute top-2.5 end-2.5 flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => toggleWishlist(p)}
+                        title={inWishlist ? 'Remove from wishlist' : 'Save to wishlist'}
+                        className={`w-8 h-8 rounded-full backdrop-blur-md border flex items-center justify-center transition-colors ${
+                          inWishlist
+                            ? 'bg-rose-500/90 border-rose-400 text-white'
+                            : 'bg-black/55 border-white/15 text-slate-200 hover:bg-black/80'
+                        }`}
+                      >
+                        <Heart className={`w-3.5 h-3.5 ${inWishlist ? 'fill-white' : ''}`} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleCompare(p.id)}
+                        title="Compare product"
+                        className={`w-8 h-8 rounded-full backdrop-blur-md border flex items-center justify-center transition-colors ${
+                          inCompare
+                            ? 'bg-blue-600 border-blue-400 text-white'
+                            : 'bg-black/55 border-white/15 text-slate-200 hover:bg-black/80'
+                        }`}
+                      >
+                        <GitCompare className="w-3.5 h-3.5" />
+                      </button>
                     </div>
 
+                    {/* Bottom-Left Platform Pill */}
+                    <span className="absolute bottom-2.5 start-2.5 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-xs border border-white/15 text-[10px] font-mono font-bold text-white">
+                      {p.platform}
+                    </span>
+
+                    {p.review_count > 0 && (
+                      <span className="absolute bottom-2.5 end-2.5 px-1.5 py-0.5 rounded-md bg-black/75 backdrop-blur-xs text-[10px] font-mono text-amber-300 inline-flex items-center gap-1">
+                        <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                        {p.avg_rating.toFixed(1)}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Clean Metadata Body */}
+                  <div className="p-3 sm:p-3.5 space-y-1.5">
                     <Link to={`/store/${p.id}`} className="block">
-                      <h2 className="text-sm font-bold text-white hover:text-cyan-300 transition-colors line-clamp-1">
+                      <h2 className="text-xs sm:text-sm font-bold text-white group-hover:text-blue-300 transition-colors line-clamp-1">
                         {p.title}
                       </h2>
                     </Link>
-
-                    <p className="text-xs text-slate-400 line-clamp-2">{p.description}</p>
-
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
+                      <span className="truncate">{p.category}</span>
+                      <span className="font-mono text-[10px] shrink-0">
+                        {p.stock_qty > 0 ? `${p.stock_qty} left` : 'Sold out'}
+                      </span>
+                    </div>
                     <TrustBadges product={p} compact />
-
-                    {p.review_count > 0 && (
-                      <div className="flex items-center gap-1 text-[11px] text-amber-300 font-mono">
-                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                        <span>{p.avg_rating.toFixed(1)}</span>
-                        <span className="text-slate-400">({p.review_count})</span>
-                      </div>
-                    )}
                   </div>
                 </div>
 
-                <div className="px-4 pb-4 pt-3 border-t border-slate-800/80 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-base font-extrabold font-mono text-emerald-300">
-                      {p.price_egp.toLocaleString()} EGP
-                    </span>
-                    <span className="text-[11px] text-slate-400">
-                      {p.stock_qty > 0 ? `Stock: ${p.stock_qty}` : 'Out of stock'}
-                    </span>
-                  </div>
-                  <div className="flex gap-2">
-                    <Link
-                      to={`/store/${p.id}`}
-                      className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition-colors"
-                    >
-                      Inspect <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
-                    <button
-                      type="button"
-                      disabled={p.stock_qty === 0 || addingId === p.id}
-                      onClick={() => handleAddToCart(p)}
-                      className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
-                        p.stock_qty === 0
-                          ? 'bg-slate-800/70 text-slate-500 border border-slate-800 cursor-not-allowed'
-                          : 'bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white shadow-md disabled:opacity-60'
-                      }`}
-                    >
-                      {addingId === p.id ? (
-                        <>
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          Adding…
-                        </>
-                      ) : p.stock_qty === 0 ? (
-                        'Out of Stock'
-                      ) : (
-                        <>
-                          <ShoppingCart className="w-3.5 h-3.5" />
-                          Add to Cart
-                          {cartQtyMap.get(p.id) ? ` (${cartQtyMap.get(p.id)})` : ''}
-                        </>
-                      )}
-                    </button>
-                  </div>
+                {/* Clean Price + PlayStation Cobalt Add-to-Cart Footer */}
+                <div className="px-3 sm:px-3.5 pb-3.5 pt-2 flex items-center justify-between gap-2 border-t border-white/[0.06]">
+                  <span className="text-sm sm:text-base font-extrabold font-mono tabular-nums text-white">
+                    {p.price_egp.toLocaleString()}{' '}
+                    <span className="text-[10px] font-semibold text-blue-400">EGP</span>
+                  </span>
+                  <button
+                    type="button"
+                    disabled={p.stock_qty === 0 || addingId === p.id}
+                    onClick={() => handleAddToCart(p)}
+                    className={`min-h-[36px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold transition-all shrink-0 ${
+                      p.stock_qty === 0
+                        ? 'bg-slate-800/70 text-slate-500 cursor-not-allowed'
+                        : 'bg-blue-600 hover:bg-blue-500 text-white shadow-md shadow-blue-600/20 disabled:opacity-60'
+                    }`}
+                  >
+                    {addingId === p.id ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : p.stock_qty === 0 ? (
+                      'Sold Out'
+                    ) : (
+                      <>
+                        <ShoppingCart className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">{s.addToCart}</span>
+                        {cartQtyMap.get(p.id) ? ` (${cartQtyMap.get(p.id)})` : ''}
+                      </>
+                    )}
+                  </button>
                 </div>
               </div>
             );

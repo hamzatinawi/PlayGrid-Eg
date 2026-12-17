@@ -14,8 +14,10 @@ import {
 import api from '../../api/client';
 import StatusBadge from '../../components/StatusBadge';
 import CopyHashChip from '../../components/CopyHashChip';
+import { ProToolsHubBar } from '../../components/HubSubNav';
 
 const SAMPLE_SERIALS = [
+  { serial: 'PS5-EG-2026-50110', label: 'PS5 Slim (Player Demo)' },
   { serial: 'PS5-EG-2025-88412', label: 'PS5 Slim (Clean)' },
   { serial: 'PS5-EG-2024-99104', label: 'PS5 Digital (Stolen Alert)' },
   { serial: 'DS5-EG-2025-77301', label: 'DualSense Edge (With Gamepad Cert)' },
@@ -61,7 +63,8 @@ export default function PublicSerialCheckPage() {
     : window.location.href;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <div className="max-w-5xl mx-auto px-3.5 sm:px-6 py-5 sm:py-8 space-y-5">
+      <ProToolsHubBar />
       {/* Header & Search */}
       <div className="p-6 sm:p-8 rounded-2xl bg-[#111827] border border-slate-800 shadow-xl space-y-5">
         <div className="space-y-1">

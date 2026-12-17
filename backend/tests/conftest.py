@@ -3,7 +3,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
+from app.core.config import settings
 from app.core.security import hash_password
+
+# Speed up isolated test fixtures while still exercising real $2b$ bcrypt hashing.
+settings.BCRYPT_ROUNDS = 4
 from app.database import Base, get_db
 from app.main import app
 from app.models.user import User

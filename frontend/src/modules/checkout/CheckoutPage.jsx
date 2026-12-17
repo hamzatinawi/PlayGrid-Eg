@@ -33,6 +33,7 @@ import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
+import { clearTradeInCredit, useStorefrontState } from '../storefront/storefrontState';
 
 const PAYMENT_METHODS = [
   {
@@ -59,6 +60,7 @@ const PAYMENT_METHODS = [
 ];
 
 export default function CheckoutPage() {
+  const { tradeIn } = useStorefrontState();
   const { user } = useAuth();
   const { items, subtotalEgp, itemCount, loading, updateQuantity, removeItem, refreshCart } = useCart();
   const { showToast } = useToast();
@@ -175,7 +177,12 @@ export default function CheckoutPage() {
   };
 
   const discountEgp = appliedCoupon ? Number(appliedCoupon.discount_egp || 0) : 0;
-  const finalTotalEgp = Math.max(0, Number((subtotalEgp - discountEgp).toFixed(2)));
+  const afterCouponEgp = Math.max(0, Number((subtotalEgp - discountEgp).toFixed(2)));
+  const tradeInQuoteCode = tradeIn?.quote_code || null;
+  const tradeInCreditEgp = tradeInQuoteCode
+    ? Math.min(Number(tradeIn.trade_in_value_egp || 0), afterCouponEgp)
+    : 0;
+  const finalTotalEgp = Math.max(0, Number((afterCouponEgp - tradeInCreditEgp).toFixed(2)));
 
   const handlePlaceOrder = async (e) => {
     e.preventDefault();
@@ -207,13 +214,18 @@ export default function CheckoutPage() {
         city: shipping.city.trim(),
         shipping_address: shipping.shipping_address.trim(),
         notes: shipping.notes.trim(),
+        trade_in_quote_code: tradeInQuoteCode,
       };
       const { data } = await api.post('/orders', payload);
+      if (tradeInQuoteCode) clearTradeInCredit();
       await refreshCart();
       showToast(`Order ${data.order_number} placed successfully!`, 'success');
       navigate(`/orders/${data.id}`);
     } catch (err) {
       const msg = err.response?.data?.detail || 'Failed to place order. Please review your details.';
+      if (tradeInQuoteCode && typeof msg === 'string' && msg.toLowerCase().includes('trade-in')) {
+        clearTradeInCredit();
+      }
       showToast(typeof msg === 'string' ? msg : 'Failed to place order.', 'error');
     } finally {
       setPlacingOrder(false);
@@ -433,6 +445,14 @@ export default function CheckoutPage() {
                   -{discountEgp.toLocaleString()} EGP
                 </span>
               </div>
+              {tradeInCreditEgp > 0 && (
+                <div className="flex justify-between text-slate-300">
+                  <span>Trade-In Credit ({tradeInQuoteCode})</span>
+                  <span className="font-mono text-emerald-400 font-semibold">
+                    -{tradeInCreditEgp.toLocaleString()} EGP
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between text-slate-300">
                 <span>Delivery across Egypt</span>
                 <span className="font-mono text-emerald-400">FREE</span>

@@ -9,7 +9,7 @@ from app.core.config import settings
 
 def hash_password(plain_password: str) -> str:
     """Hash a plaintext password using direct bcrypt (compatible with bcrypt >= 4.1)."""
-    salt = bcrypt.gensalt(rounds=12)
+    salt = bcrypt.gensalt(rounds=max(4, min(15, settings.BCRYPT_ROUNDS)))
     return bcrypt.hashpw(plain_password.encode("utf-8"), salt).decode("utf-8")
 
 

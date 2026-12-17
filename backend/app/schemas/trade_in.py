@@ -63,6 +63,10 @@ class TradeInQuoteResponse(BaseModel):
     target_price_egp: float
     net_payable_egp: float
     cert_metrics: Optional[TradeInCertMetrics] = None
+    status: str = "QUOTED"
+    order_id: Optional[int] = None
+    admin_notes: str = ""
+    reviewed_at: Optional[datetime] = None
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

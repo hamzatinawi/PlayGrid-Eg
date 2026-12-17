@@ -21,6 +21,7 @@ from app.schemas.checkout import (
     OrderStatusEventResponse,
     OrderSummaryResponse,
     ShippingSnapshot,
+    TrackingStage,
 )
 
 
@@ -183,7 +184,47 @@ def serialize_order_summary(db: Session, order: Order) -> OrderSummaryResponse:
         shipping=parse_shipping_snapshot(order.shipping_snapshot_json),
         item_count=item_count,
         created_at=order.created_at,
+        trade_in_quote_code=order.trade_in_quote_code,
+        trade_in_credit_egp=float(order.trade_in_credit_egp or 0.0),
     )
+
+
+# Visual 4-stage customer tracking timeline (Amazon/Noon style). Each stage is reached when the
+# order passes through any of the mapped internal fulfilment statuses.
+TRACKING_STAGES: list[tuple[str, str, tuple[str, ...]]] = [
+    ("CONFIRMED", "Confirmed", ("PLACED", "CONFIRMED")),
+    ("DIAGNOSTIC_VERIFIED", "Diagnostic Verified", ("PACKED", "DIAGNOSTIC_VERIFIED")),
+    ("OUT_FOR_DELIVERY", "Out for Delivery", ("SHIPPED", "OUT_FOR_DELIVERY")),
+    ("DELIVERED", "Delivered", ("DELIVERED",)),
+]
+STATUS_STAGE_INDEX: dict[str, int] = {
+    status: idx for idx, (_, _, statuses) in enumerate(TRACKING_STAGES) for status in statuses
+}
+# Post-delivery states keep the full timeline lit.
+STATUS_STAGE_INDEX.update({"RETURN_REQUESTED": 3, "REFUNDED": 3})
+
+
+def build_tracking_stages(order_status: str, events: list[OrderStatusEvent]) -> list[TrackingStage]:
+    """Map internal fulfilment statuses + history onto the 4-stage customer tracking timeline."""
+    current_idx = STATUS_STAGE_INDEX.get(order_status, -1 if order_status == "CANCELLED" else 0)
+    reached_at: dict[int, Optional[datetime]] = {}
+    for ev in events:
+        idx = STATUS_STAGE_INDEX.get(ev.status)
+        if idx is not None and idx not in reached_at and not ev.status.startswith("RETURN"):
+            reached_at[idx] = ev.created_at
+    stages: list[TrackingStage] = []
+    for idx, (key, label, _) in enumerate(TRACKING_STAGES):
+        reached = idx <= current_idx
+        stages.append(
+            TrackingStage(
+                key=key,
+                label=label,
+                reached=reached,
+                current=idx == current_idx,
+                reached_at=reached_at.get(idx) if reached else None,
+            )
+        )
+    return stages
 
 
 def serialize_order_detail(db: Session, order: Order) -> OrderDetailResponse:
@@ -200,4 +241,5 @@ def serialize_order_detail(db: Session, order: Order) -> OrderDetailResponse:
         **summary.model_dump(),
         items=items,
         timeline=[OrderStatusEventResponse.model_validate(e) for e in events],
+        tracking=build_tracking_stages(order.status, events),
     )

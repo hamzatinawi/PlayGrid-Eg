@@ -187,6 +187,10 @@ def compute_tradein_estimate(
         target_price_egp=quote.target_price_egp,
         net_payable_egp=quote.net_payable_egp,
         cert_metrics=cert_metrics,
+        status=quote.status,
+        order_id=quote.order_id,
+        admin_notes=quote.admin_notes or "",
+        reviewed_at=quote.reviewed_at,
         created_at=quote.created_at,
     )
 
@@ -236,5 +240,21 @@ def get_tradein_quote(db: Session, quote_code: str) -> TradeInQuoteResponse:
         target_price_egp=quote.target_price_egp,
         net_payable_egp=quote.net_payable_egp,
         cert_metrics=cert_metrics,
+        status=quote.status,
+        order_id=quote.order_id,
+        admin_notes=quote.admin_notes or "",
+        reviewed_at=quote.reviewed_at,
         created_at=quote.created_at,
     )
+
+
+def list_user_tradein_quotes(db: Session, user_id: int) -> list[TradeInQuoteResponse]:
+    """Return all trade-in quotes belonging to an authenticated customer, newest first."""
+    rows = (
+        db.query(TradeInQuote)
+        .filter(TradeInQuote.user_id == user_id)
+        .order_by(TradeInQuote.id.desc())
+        .limit(30)
+        .all()
+    )
+    return [get_tradein_quote(db, r.quote_code) for r in rows]

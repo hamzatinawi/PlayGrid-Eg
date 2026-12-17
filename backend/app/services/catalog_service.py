@@ -478,12 +478,29 @@ def get_user_wishlist(db: Session, user_id: int) -> list[dict]:
     if not rows:
         return []
     products = db.query(Product).filter(Product.id.in_([r.product_id for r in rows])).all()
+    price_map = {p.id: float(p.price_egp) for p in products}
     enriched_map = {p.id: p for p in enrich_products(db, products)}
-    return [
-        {"id": r.id, "product_id": r.product_id, "created_at": r.created_at, "product": enriched_map[r.product_id]}
-        for r in rows
-        if r.product_id in enriched_map
-    ]
+    items = []
+    for r in rows:
+        if r.product_id not in enriched_map:
+            continue
+        current = price_map.get(r.product_id, 0.0)
+        baseline = float(r.price_at_add_egp) if r.price_at_add_egp is not None else current
+        drop = round(max(0.0, baseline - current), 2)
+        items.append(
+            {
+                "id": r.id,
+                "product_id": r.product_id,
+                "created_at": r.created_at,
+                "product": enriched_map[r.product_id],
+                "price_at_add_egp": round(baseline, 2),
+                "current_price_egp": round(current, 2),
+                "price_drop_egp": drop,
+                "price_drop_pct": round((drop / baseline) * 100, 1) if baseline > 0 and drop > 0 else 0.0,
+                "has_price_drop": drop > 0,
+            }
+        )
+    return items
 
 
 def add_to_wishlist(db: Session, user_id: int, product_id: int) -> tuple[bool, str]:
@@ -494,7 +511,7 @@ def add_to_wishlist(db: Session, user_id: int, product_id: int) -> tuple[bool, s
     existing = db.query(Wishlist).filter(Wishlist.user_id == user_id, Wishlist.product_id == product_id).first()
     if existing:
         return True, f"'{product.title}' is already in your wishlist."
-    db.add(Wishlist(user_id=user_id, product_id=product_id))
+    db.add(Wishlist(user_id=user_id, product_id=product_id, price_at_add_egp=product.price_egp))
     db.commit()
     return True, f"Saved '{product.title}' to your wishlist."
 

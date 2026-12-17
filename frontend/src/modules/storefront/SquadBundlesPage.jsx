@@ -13,7 +13,10 @@ import {
 } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import { useCart } from '../../context/CartContext';
+import { useSettings } from '../../context/SettingsContext';
 import { useToast } from '../../context/ToastContext';
+import { StoreHubBar } from '../../components/HubSubNav';
 
 const SQUAD_TIERS = [
   { size: 2, discount: 8, label: 'Duo Squad (2 Players)', badge: '8% OFF' },
@@ -30,6 +33,9 @@ export default function SquadBundlesPage() {
   const { shareCode } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { addBundleToCart } = useCart();
+  const { language } = useSettings();
+  const isAr = language === 'ar';
   const { showToast } = useToast();
 
   const [products, setProducts] = useState([]);
@@ -190,20 +196,23 @@ export default function SquadBundlesPage() {
   });
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-6">
+      <StoreHubBar />
       {/* Banner */}
       <div className="p-6 rounded-2xl bg-gradient-to-r from-violet-950/60 via-[#111827] to-cyan-950/50 border border-violet-500/35 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
           <span className="text-[11px] font-mono uppercase tracking-wider text-violet-300 flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-            Role 2 · Squad Split-Cost Bundle Engine
+            PlayGrid EG · Squad Split-Cost Bundle Engine
           </span>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-white flex items-center gap-2.5">
             <Users className="w-7 h-7 text-violet-400" />
-            Squad Split-Cost Bundles
+            {isAr ? 'باقات تقسيم التكلفة للأصحاب (Squad Bundles)' : 'Squad Split-Cost Bundles'}
           </h1>
           <p className="text-xs text-slate-300 max-w-2xl">
-            Team up with 2–4 friends to bundle Co-Op games, DualSense controllers, and Pulse 3D headsets. Unlock up to <strong className="text-emerald-300">15% tiered discount</strong> and share one live EGP split link.
+            {isAr
+              ? 'جمّع باقتك مع 2–4 أصحاب من الألعاب والدراعات والسماعات واحصل على خصم حتى 15% ورابط مشاركة فوري بالجنيه.'
+              : 'Team up with 2–4 friends to bundle Co-Op games, DualSense controllers, and Pulse 3D headsets. Unlock up to 15% tiered discount and share one live EGP split link.'}
           </p>
         </div>
         <Link
@@ -508,10 +517,26 @@ export default function SquadBundlesPage() {
           <button
             type="submit"
             disabled={creating || !preview}
-            className="w-full py-3 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 hover:from-violet-500 hover:to-cyan-400 text-white font-bold text-sm shadow-lg disabled:opacity-50"
+            className="w-full min-h-[46px] py-3 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 hover:from-violet-500 hover:to-cyan-400 text-white font-bold text-sm shadow-lg disabled:opacity-50"
           >
             {creating ? 'Generating Shareable Link…' : 'Create Persistent Squad Invite Link'}
           </button>
+
+          {preview && (
+            <button
+              type="button"
+              onClick={async () => {
+                const payload = Object.entries(selectedQty)
+                  .filter(([, q]) => q > 0)
+                  .map(([pid, q]) => ({ product_id: Number(pid), quantity: Number(q) }));
+                const ok = await addBundleToCart(payload, { autoDemoSignIn: true });
+                if (ok) navigate('/checkout');
+              }}
+              className="w-full min-h-[44px] py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-200 font-bold text-xs transition-all"
+            >
+              1-Tap Add Entire Squad Bundle to Cart &rarr;
+            </button>
+          )}
         </form>
       </div>
 

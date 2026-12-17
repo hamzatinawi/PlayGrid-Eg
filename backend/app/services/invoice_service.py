@@ -183,6 +183,13 @@ def build_order_invoice_pdf(invoice: InvoiceDataResponse) -> bytes:
     c.setFillColor(colors.HexColor("#059669") if invoice.discount_egp > 0 else colors.HexColor("#334155"))
     c.drawRightString(width - margin, summary_y, f"-{invoice.discount_egp:,.2f} EGP")
 
+    if invoice.trade_in_credit_egp > 0:
+        summary_y -= 6 * mm
+        c.setFillColor(colors.HexColor("#334155"))
+        c.drawString(box_x, summary_y, f"Trade-In ({invoice.trade_in_quote_code or 'credit'}):")
+        c.setFillColor(colors.HexColor("#059669"))
+        c.drawRightString(width - margin, summary_y, f"-{invoice.trade_in_credit_egp:,.2f} EGP")
+
     summary_y -= 8 * mm
     c.setFillColor(colors.HexColor("#090d16"))
     c.roundRect(box_x - 3 * mm, summary_y - 3 * mm, box_w + 3 * mm, 9 * mm, 2, stroke=0, fill=1)

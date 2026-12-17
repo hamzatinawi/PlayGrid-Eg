@@ -115,6 +115,12 @@ class WishlistItemResponse(BaseModel):
     product_id: int
     created_at: datetime
     product: ProductResponse
+    # v2.1 — wishlist price-drop alerts
+    price_at_add_egp: float = 0.0
+    current_price_egp: float = 0.0
+    price_drop_egp: float = 0.0
+    price_drop_pct: float = 0.0
+    has_price_drop: bool = False
 
 
 class WishlistToggleResponse(BaseModel):

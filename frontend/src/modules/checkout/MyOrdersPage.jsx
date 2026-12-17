@@ -17,6 +17,8 @@ import {
   Store,
 } from 'lucide-react';
 import api from '../../api/client';
+import { VaultOrdersHubBar } from '../../components/HubSubNav';
+import { useSettings } from '../../context/SettingsContext';
 import { useToast } from '../../context/ToastContext';
 import OrderStatusBadge, {
   PAYMENT_METHOD_LABELS,
@@ -25,6 +27,8 @@ import OrderStatusBadge, {
 
 export default function MyOrdersPage() {
   const { showToast } = useToast();
+  const { t } = useSettings();
+  const o = t.orders;
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -60,15 +64,14 @@ export default function MyOrdersPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-5">
+      <VaultOrdersHubBar />
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <span className="text-[11px] font-mono uppercase text-cyan-300">
-            PlayGrid EG · Order Tracking &amp; Receipts
-          </span>
+          <span className="text-[11px] font-mono uppercase text-cyan-300">{o.badge}</span>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-white flex items-center gap-2.5 mt-0.5">
             <Package className="w-7 h-7 text-cyan-400" />
-            My Orders ({orders.length})
+            {o.title} ({orders.length})
           </h1>
         </div>
         <Link
@@ -76,7 +79,7 @@ export default function MyOrdersPage() {
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-white transition-colors self-start sm:self-auto"
         >
           <Store className="w-4 h-4 text-cyan-400" />
-          Browse Storefront
+          {o.browseStore}
         </Link>
       </div>
 
@@ -118,6 +121,11 @@ export default function MyOrdersPage() {
                       {order.coupon_code} (-{Number(order.discount_egp).toLocaleString()} EGP)
                     </span>
                   )}
+                  {order.trade_in_credit_egp > 0 && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-violet-500/15 text-violet-300 border border-violet-500/30">
+                      Trade-In -{Number(order.trade_in_credit_egp).toLocaleString()} EGP
+                    </span>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-400">
@@ -147,7 +155,7 @@ export default function MyOrdersPage() {
                   to={`/orders/${order.id}`}
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white text-xs font-bold shadow-md transition-all"
                 >
-                  View Timeline &amp; Invoice
+                  {o.viewTimeline}
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>

@@ -20,6 +20,15 @@ def list_wishlist(
     return get_user_wishlist(db, current_user.id)
 
 
+@router.get("/alerts", response_model=list[WishlistItemResponse])
+def list_price_drop_alerts(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return only wishlist items whose current price is below the price when they were saved."""
+    return [item for item in get_user_wishlist(db, current_user.id) if item["has_price_drop"]]
+
+
 @router.post("/{product_id}", response_model=WishlistToggleResponse, status_code=status.HTTP_201_CREATED)
 def save_wishlist_item(
     product_id: int,
